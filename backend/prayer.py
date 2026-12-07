@@ -1,6 +1,6 @@
 """Prayer-time API integration and Islamic calendar helpers."""
 
-from datetime import datetime, time, timedelta
+from datetime import datetime, timedelta
 from threading import Lock
 from time import monotonic, sleep
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
@@ -72,29 +72,39 @@ def _format_clock(value):
 
 
 def _prayer_status(timings, timezone_name):
-    """Return the active prayer (only while its waqt is open), next prayer and prohibited windows."""
+    """Return the active prayer only during a real, open prayer interval."""
     try:
         zone = ZoneInfo(timezone_name)
     except (ZoneInfoNotFoundError, TypeError):
         zone = datetime.now().astimezone().tzinfo
+
     now = datetime.now(zone)
     today = now.date()
-    clock_times = {name: _parse_clock(timings.get(name)) for name in
-                   ("Fajr", "Sunrise", "Dhuhr", "Asr", "Maghrib", "Isha")}
+    prayer_names = ("Fajr", "Sunrise", "Dhuhr", "Asr", "Maghrib", "Isha")
+    clock_times = {name: _parse_clock(timings.get(name)) for name in prayer_names}
 
     def at(day, name):
         clock = clock_times.get(name)
         return datetime.combine(day, clock, tzinfo=zone) if clock else None
 
-    # Fajr ends at sunrise; there is no active prayer waqt between sunrise and Dhuhr.
-    intervals = [
+    # Prayer intervals must be bounded by the two prayer boundaries.
+    # Sunrise is deliberately not a prayer, so the gap after Fajr and before
+    # Dhuhr is returned as no active prayer. Isha is never inferred for daytime.
+    intervals = (
         ("Fajr", at(today, "Fajr"), at(today, "Sunrise")),
         ("Dhuhr", at(today, "Dhuhr"), at(today, "Asr")),
         ("Asr", at(today, "Asr"), at(today, "Maghrib")),
         ("Maghrib", at(today, "Maghrib"), at(today, "Isha")),
         ("Isha", at(today, "Isha"), at(today + timedelta(days=1), "Fajr")),
-    ]
-    active = next((name for name, start, end in intervals if start and end and start <= now < end), None)
+    )
+
+    active = None
+    for name, start, end in intervals:
+        if start is not None and end is not None and start <= now < end:
+            # Before Isha and after Fajr/Maghrib boundaries, this guard prevents
+            # stale or midnight-crossing intervals from assigning the wrong Waqt.
+            active = name
+            break
 
     upcoming = []
     for day in (today, today + timedelta(days=1)):
@@ -103,6 +113,7 @@ def _prayer_status(timings, timezone_name):
             if moment and moment > now:
                 upcoming.append((moment, name))
     upcoming.sort()
+
     next_prayer = None
     if upcoming:
         moment, name = upcoming[0]
@@ -143,6 +154,7 @@ def get_prayer_times(
     city, country = city.strip(), country.strip()
     if not city or not country:
         raise HTTPException(status_code=422, detail="City and country must not be blank")
+
     payload = _timings_for(city, country, method)
     data = payload["data"]
     meta = data.get("meta") or {}
