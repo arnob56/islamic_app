@@ -1,8 +1,8 @@
 """Prayer-time API integration and Islamic calendar helpers."""
 
-from datetime import datetime, timedelta
+from datetime import datetime, time, timedelta
 from threading import Lock
-from time import monotonic
+from time import monotonic, sleep
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 import requests
@@ -34,12 +34,10 @@ def _get_aladhan(path, params=None):
             return payload
         except (requests.RequestException, ValueError) as exc:
             last_error = exc
+            if isinstance(exc, requests.HTTPError) and exc.response is not None and exc.response.status_code < 500:
+                break
             if attempt < 2:
-                # Small bounded backoff; avoid retrying client errors.
-                if isinstance(exc, requests.HTTPError) and exc.response is not None and exc.response.status_code < 500:
-                    break
-                import time
-                time.sleep(0.2 * (attempt + 1))
+                sleep(0.2 * (attempt + 1))
     raise HTTPException(status_code=503, detail="Prayer service is temporarily unavailable") from last_error
 
 
@@ -50,26 +48,18 @@ def _timings_for(city, country, method):
         cached = _cache.get(key)
         if cached and now - cached[0] < CACHE_TTL_SECONDS:
             return cached[1]
-
-    payload = _get_aladhan(
-        "timingsByCity",
-        params={"city": city, "country": country, "method": method},
-    )
+    payload = _get_aladhan("timingsByCity", params={"city": city, "country": country, "method": method})
     data = payload.get("data")
     if not isinstance(data, dict) or not isinstance(data.get("timings"), dict):
         raise HTTPException(status_code=502, detail="Prayer service returned incomplete timing data")
-
     with _cache_lock:
         _cache[key] = (now, payload)
-        # Keep this simple process-local cache bounded.
         if len(_cache) > 500:
-            oldest_key = min(_cache, key=lambda item: _cache[item][0])
-            _cache.pop(oldest_key, None)
+            _cache.pop(min(_cache, key=lambda item: _cache[item][0]), None)
     return payload
 
 
 def _parse_clock(value):
-    """Parse Aladhan's HH:MM value, ignoring optional timezone annotations."""
     try:
         return datetime.strptime(str(value).split()[0], "%H:%M").time()
     except (ValueError, IndexError, TypeError):
@@ -82,38 +72,66 @@ def _format_clock(value):
 
 
 def _prayer_status(timings, timezone_name):
-    names = ("Fajr", "Dhuhr", "Asr", "Maghrib", "Isha")
-    schedule = [(name, _parse_clock(timings.get(name))) for name in names]
-    schedule = [(name, clock) for name, clock in schedule if clock is not None]
-    if not schedule:
-        return None, None
-
+    """Return the active prayer (only while its waqt is open), next prayer and prohibited windows."""
     try:
-        local_now = datetime.now(ZoneInfo(timezone_name))
+        zone = ZoneInfo(timezone_name)
     except (ZoneInfoNotFoundError, TypeError):
-        local_now = datetime.now().astimezone()
+        zone = datetime.now().astimezone().tzinfo
+    now = datetime.now(zone)
+    today = now.date()
+    clock_times = {name: _parse_clock(timings.get(name)) for name in
+                   ("Fajr", "Sunrise", "Dhuhr", "Asr", "Maghrib", "Isha")}
 
-    now_clock = local_now.time().replace(tzinfo=None)
-    current_index = -1
-    next_item = schedule[0]
-    for index, (name, clock) in enumerate(schedule):
-        if clock <= now_clock:
-            current_index = index
-        elif next_item == schedule[0] and current_index == -1:
-            next_item = (name, clock)
-            break
-        else:
-            next_item = (name, clock)
-            break
+    def at(day, name):
+        clock = clock_times.get(name)
+        return datetime.combine(day, clock, tzinfo=zone) if clock else None
 
-    current_name = schedule[current_index][0] if current_index >= 0 else schedule[-1][0]
-    next_name, next_clock = next_item
-    next_date = local_now.date()
-    if next_clock <= now_clock:
-        next_date += timedelta(days=1)
-    next_datetime = datetime.combine(next_date, next_clock, tzinfo=local_now.tzinfo)
-    minutes = max(0, int((next_datetime - local_now).total_seconds() // 60))
-    return {"name": current_name}, {"name": next_name, "time": _format_clock(next_clock.strftime("%H:%M")), "minutes": minutes}
+    # Fajr ends at sunrise; there is no active prayer waqt between sunrise and Dhuhr.
+    intervals = [
+        ("Fajr", at(today, "Fajr"), at(today, "Sunrise")),
+        ("Dhuhr", at(today, "Dhuhr"), at(today, "Asr")),
+        ("Asr", at(today, "Asr"), at(today, "Maghrib")),
+        ("Maghrib", at(today, "Maghrib"), at(today, "Isha")),
+        ("Isha", at(today, "Isha"), at(today + timedelta(days=1), "Fajr")),
+    ]
+    active = next((name for name, start, end in intervals if start and end and start <= now < end), None)
+
+    upcoming = []
+    for day in (today, today + timedelta(days=1)):
+        for name in ("Fajr", "Dhuhr", "Asr", "Maghrib", "Isha"):
+            moment = at(day, name)
+            if moment and moment > now:
+                upcoming.append((moment, name))
+    upcoming.sort()
+    next_prayer = None
+    if upcoming:
+        moment, name = upcoming[0]
+        next_prayer = {
+            "name": name,
+            "time": _format_clock(moment.strftime("%H:%M")),
+            "minutes": max(0, int((moment - now).total_seconds() // 60)),
+        }
+
+    prohibited = []
+    windows = (
+        ("Sunrise", "Sunrise", timedelta(0), timedelta(minutes=15)),
+        ("Solar noon (Zawal)", "Dhuhr", -timedelta(minutes=5), timedelta(minutes=5)),
+        ("Sunset", "Maghrib", -timedelta(minutes=15), timedelta(0)),
+    )
+    for label, anchor_name, before, after in windows:
+        anchor = at(today, anchor_name)
+        if anchor:
+            start, end = anchor + before, anchor + after
+            prohibited.append({
+                "name": label,
+                "start": _format_clock(start.strftime("%H:%M")),
+                "end": _format_clock(end.strftime("%H:%M")),
+                "active": start <= now < end,
+            })
+
+    offset = now.strftime("%z")
+    gmt = f"GMT{offset[:3]}:{offset[3:]}" if offset else "GMT"
+    return ({"name": active} if active else None), next_prayer, prohibited, now.strftime("%I:%M %p").lstrip("0"), gmt
 
 
 @router.get("/prayer-times")
@@ -125,16 +143,19 @@ def get_prayer_times(
     city, country = city.strip(), country.strip()
     if not city or not country:
         raise HTTPException(status_code=422, detail="City and country must not be blank")
-
     payload = _timings_for(city, country, method)
     data = payload["data"]
     meta = data.get("meta") or {}
-    timezone_name = meta.get("timezone", "UTC")
-    current, following = _prayer_status(data["timings"], timezone_name)
-    # Keep Aladhan's response shape intact for existing API clients.
+    current, following, prohibited, local_time, gmt_offset = _prayer_status(
+        data["timings"], meta.get("timezone", "UTC")
+    )
     data["timings"] = {name: _format_clock(value) for name, value in data["timings"].items()}
     data["currentPrayer"] = current
     data["nextPrayer"] = following
+    data["prohibitedPrayerTimes"] = prohibited
+    data["currentLocalTime"] = local_time
+    data["gmtOffset"] = gmt_offset
+    data["location"] = {"city": city, "country": country}
     return payload
 
 
@@ -143,4 +164,4 @@ def get_qibla(
     latitude: float = Query(..., ge=-90, le=90),
     longitude: float = Query(..., ge=-180, le=180),
 ):
-    return _get_aladhan(f" qibla/{latitude}/{longitude}")
+    return _get_aladhan(f"qibla/{latitude}/{longitude}")

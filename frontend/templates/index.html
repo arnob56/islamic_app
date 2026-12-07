@@ -1,94 +1,77 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="{{ 'bn' if lang == 'bn' else 'en' }}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#0b1714">
-    <title>{% if city %}Prayer Time For {{ city }}{% else %}Prayer Times | Islamic Companion{% endif %}</title>
+    <title>{% if city %}{{ t.eyebrow }} — {{ city }}{% else %}{{ t.default_title }} | Islamic Companion{% endif %}</title>
     <style>
-        :root { color-scheme: dark; --ink:#f5f4ec; --muted:#a7b3aa; --gold:#e8c77a; --panel:rgba(18,35,29,.82); --line:rgba(232,199,122,.18); }
-        * { box-sizing:border-box; }
-        body { min-height:100vh; margin:0; padding:45px 20px 24px; color:var(--ink); background:radial-gradient(ellipse at 50% -15%,rgba(52,103,76,.42),transparent 55%),#0b1714; font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif; }
-        .page { width:min(100%,850px); margin:0 auto; }
-        .hero { text-align:center; }
-        .eyebrow { color:var(--gold); font-size:.72rem; font-weight:700; letter-spacing:.2em; text-transform:uppercase; }
-        h1 { margin:14px 0 0; font:400 clamp(2.4rem,7vw,4.4rem)/1.08 Georgia,"Times New Roman",serif; letter-spacing:-.04em; }
-        h1 span { color:var(--gold); }
-        .intro { color:var(--muted); line-height:1.7; }
-        .panel { margin:32px auto 0; padding:clamp(22px,5vw,36px); border:1px solid var(--line); border-radius:20px; background:linear-gradient(145deg,rgba(26,49,39,.92),rgba(15,29,24,.9)); box-shadow:0 24px 80px #0003; }
-        .form-heading { margin:0 0 18px; font-size:1.05rem; }
-        form { display:grid; grid-template-columns:1fr 1fr auto; gap:12px; }
-        label { display:block; margin:0 0 8px 2px; color:#c4cec5; font-size:.78rem; font-weight:600; }
-        input { width:100%; min-height:50px; padding:0 14px; border:1px solid #d2e0d526; border-radius:10px; outline:none; background:#050f0c70; color:var(--ink); font:inherit; }
-        input:focus { border-color:var(--gold); box-shadow:0 0 0 4px #e8c77a1c; }
-        button { align-self:end; min-height:50px; padding:0 19px; border:0; border-radius:10px; background:var(--gold); color:#18251c; cursor:pointer; font:700 .9rem inherit; font-weight:750; }
-        button:focus-visible { outline:3px solid white; outline-offset:3px; }
-        button:disabled { cursor:wait; opacity:.75; }
-        .error { margin:17px 0 0; padding:13px; border:1px solid #ff857744; border-radius:10px; background:#852c2529; color:#ffb5a8; }
-        .results { margin-top:34px; }
-        .results-heading { display:flex; align-items:end; justify-content:space-between; gap:12px; margin-bottom:15px; }
-        .results-heading h2 { margin:0; font:400 clamp(1.7rem,4vw,2.2rem) Georgia,"Times New Roman",serif; }
-        .results-heading p { margin:0; color:var(--muted); font-size:.85rem; }
-        .highlights { display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:12px; margin-bottom:14px; }
-        .highlight,.prayer-card { padding:18px; border:1px solid #d5e3d51a; border-radius:14px; background:var(--panel); }
-        .highlight-label,.prayer-name { display:block; margin-bottom:9px; color:#bdc9bf; font-size:.75rem; font-weight:650; letter-spacing:.07em; text-transform:uppercase; }
-        .highlight-value,.prayer-time { color:var(--gold); font:1.5rem Georgia,"Times New Roman",serif; }
-        .highlight small { display:block; margin-top:6px; color:var(--muted); }
-        .prayer-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:11px; }
-        .prayer-card { min-height:102px; }
-        .prayer-time { font-size:1.65rem; }
-        .feature { margin-top:14px; padding:19px 21px; border-left:2px solid var(--gold); border-radius:4px 12px 12px 4px; background:#e8c77a0b; }
-        .feature h3 { margin:0 0 8px; color:var(--gold); font:1.05rem Georgia,"Times New Roman",serif; }
-        .feature p { margin:4px 0; color:#d5ded6; line-height:1.55; }
-        footer { margin:40px auto 0; color:#87958a; font-size:.78rem; line-height:1.8; text-align:center; }
-        footer strong { color:#b6c1b8; }
-        @media(max-width:620px) { body{padding:32px 16px 20px} form{grid-template-columns:1fr} button{width:100%} .results-heading{align-items:start;flex-direction:column} .prayer-grid{grid-template-columns:repeat(2,minmax(0,1fr))} .prayer-card{padding:15px 13px} .prayer-time{font-size:1.45rem} }
-        @media(prefers-reduced-motion:reduce) { *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important} }
+        :root { color-scheme:dark; --ink:#f5f4ec; --muted:#a7b3aa; --gold:#e8c77a; --panel:rgba(18,35,29,.82); --line:rgba(232,199,122,.18); }
+        *{box-sizing:border-box} body{min-height:100vh;margin:0;padding:35px 20px 24px;color:var(--ink);background:radial-gradient(ellipse at 50% -15%,rgba(52,103,76,.42),transparent 55%),#0b1714;font-family:Inter,"Noto Sans Bengali",system-ui,sans-serif}
+        .page{width:min(100%,900px);margin:auto}.topbar{display:flex;justify-content:flex-end}.lang{padding:9px 12px;border:1px solid var(--line);border-radius:9px;background:#10221b;color:var(--ink);font:inherit}.hero{text-align:center}.eyebrow{color:var(--gold);font-size:.75rem;font-weight:700;letter-spacing:.13em}h1{margin:12px 0;font:400 clamp(2.2rem,7vw,4.2rem)/1.2 Georgia,"Noto Serif Bengali",serif}h1 span{color:var(--gold)}.intro{color:var(--muted);line-height:1.75}
+        .panel{margin:28px auto 0;padding:clamp(20px,5vw,34px);border:1px solid var(--line);border-radius:20px;background:linear-gradient(145deg,rgba(26,49,39,.92),rgba(15,29,24,.9));box-shadow:0 24px 80px #0003}.form-heading{margin:0 0 17px;font-size:1.05rem}form{display:grid;grid-template-columns:1fr 1fr auto;gap:12px}label{display:block;margin:0 0 7px 2px;color:#c4cec5;font-size:.8rem;font-weight:600}input{width:100%;min-height:49px;padding:0 13px;border:1px solid #d2e0d526;border-radius:10px;outline:none;background:#050f0c70;color:var(--ink);font:inherit}input:focus{border-color:var(--gold);box-shadow:0 0 0 4px #e8c77a1c}button{align-self:end;min-height:49px;padding:0 17px;border:0;border-radius:10px;background:var(--gold);color:#18251c;cursor:pointer;font:inherit;font-weight:750}button:focus-visible{outline:3px solid white;outline-offset:3px}button:disabled{opacity:.7}.error{margin:16px 0 0;padding:13px;border:1px solid #ff857744;border-radius:10px;background:#852c2529;color:#ffb5a8}
+        .results{margin-top:32px}.results-heading{display:flex;align-items:end;justify-content:space-between;gap:12px;margin-bottom:14px}.results-heading h2{margin:0;font:400 clamp(1.7rem,4vw,2.2rem) Georgia,"Noto Serif Bengali",serif}.results-heading p{margin:0;color:var(--muted);font-size:.85rem}.highlights{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:11px;margin-bottom:13px}.highlight,.prayer-card,.prohibited-card{padding:17px;border:1px solid #d5e3d51a;border-radius:14px;background:var(--panel)}.highlight-label,.prayer-name{display:block;margin-bottom:8px;color:#bdc9bf;font-size:.76rem;font-weight:650;letter-spacing:.04em}.highlight-value,.prayer-time{color:var(--gold);font:1.4rem Georgia,"Noto Serif Bengali",serif}.highlight small{display:block;margin-top:6px;color:var(--muted);line-height:1.5}.prayer-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:10px}.prayer-card{min-height:118px;position:relative}.prayer-card.current{border-color:var(--gold);box-shadow:0 0 0 1px #e8c77a33}.prayer-head{display:flex;align-items:center;justify-content:space-between}.prayer-icon{width:32px;height:32px;color:var(--gold);opacity:.9}.prayer-time{display:block;margin-top:8px;font-size:1.55rem}.feature,.prohibited{margin-top:14px;padding:18px 20px;border-left:2px solid var(--gold);border-radius:4px 12px 12px 4px;background:#e8c77a0b}.feature h3,.prohibited h3{margin:0 0 9px;color:var(--gold);font:1.05rem Georgia,"Noto Serif Bengali",serif}.feature p{margin:4px 0;color:#d5ded6;line-height:1.6}.prohibited-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:9px}.prohibited-card{padding:12px}.prohibited-card.active{border-color:#ff9e7a;color:#ffb5a8}.prohibited-card strong,.prohibited-card span{display:block}.prohibited-card span{margin-top:5px;color:var(--muted);font-size:.9rem}.note{margin:9px 0 0;color:var(--muted);font-size:.8rem}footer{margin:36px auto 0;color:#87958a;font-size:.78rem;line-height:1.8;text-align:center}footer strong{color:#b6c1b8}
+        @media(max-width:620px){body{padding:25px 15px 20px}form{grid-template-columns:1fr}.form-heading{margin-bottom:13px}button{width:100%}.results-heading{align-items:start;flex-direction:column}.prayer-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.prayer-card{padding:14px}.prayer-time{font-size:1.35rem}}@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}
     </style>
 </head>
 <body>
 <main class="page">
-    <header class="hero">
-        <p class="eyebrow">A moment of stillness</p>
-        {% if city %}<h1>Prayer Time For <span>{{ city }}</span></h1>{% else %}<h1>Prayer times,<br><span>wherever you are.</span></h1>{% endif %}
-        <p class="intro">Find the rhythm of your day. Enter a city and country to see today's prayer times.</p>
+    <nav class="topbar" aria-label="Language selection">
+        <form method="GET" id="language-form" style="display:block"><label for="lang" class="visually-hidden">{{ t.language }}</label><select class="lang" id="lang" name="lang" onchange="this.form.submit()" aria-label="{{ t.language }}"><option value="en" {{ 'selected' if lang == 'en' }}>English</option><option value="bn" {{ 'selected' if lang == 'bn' }}>বাংলা</option></select></form>
+    </nav>
+    <header class="hero"><p class="eyebrow">{{ t.eyebrow }}</p>
+        {% if city %}<h1>Prayer Time For <span>{{ city }}</span></h1>{% else %}<h1>{{ t.default_title }}<br><span>{{ t.wherever }}</span></h1>{% endif %}
+        <p class="intro">{{ t.intro }}</p>
     </header>
-
     <section class="panel" aria-labelledby="search-heading">
-        <h2 class="form-heading" id="search-heading">Your location</h2>
-        <form method="POST" id="location-form">
-            <div><label for="city">City</label><input id="city" name="city" placeholder="e.g. Cairo" autocomplete="address-level2" maxlength="100" value="{{ city }}" required></div>
-            <div><label for="country">Country</label><input id="country" name="country" placeholder="e.g. Egypt" autocomplete="country-name" maxlength="100" value="{{ country }}" required></div>
-            <button type="submit"><span class="button-label">Find prayer times</span></button>
+        <h2 class="form-heading" id="search-heading">{{ t.location }}</h2>
+        <form method="POST" id="location-form"><input type="hidden" name="lang" value="{{ lang }}">
+            <div><label for="city">{{ t.city }}</label><input id="city" name="city" placeholder="e.g. Dhaka" autocomplete="address-level2" maxlength="100" value="{{ city }}" required></div>
+            <div><label for="country">{{ t.country }}</label><input id="country" name="country" placeholder="e.g. Bangladesh" autocomplete="country-name" maxlength="100" value="{{ country }}" required></div>
+            <button type="submit"><span class="button-label">{{ t.submit }}</span></button>
         </form>
         {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
     </section>
-
     {% if prayers %}
     <section class="results" aria-labelledby="results-heading" aria-live="polite">
-        <div class="results-heading"><h2 id="results-heading">Today's timings</h2><p>May your day be filled with peace.</p></div>
+        <div class="results-heading"><h2 id="results-heading">{{ t.timings }}</h2><p>{{ t.peace }}</p></div>
         <div class="highlights">
-            {% if current_prayer %}<article class="highlight"><span class="highlight-label">Current Waqt</span><strong class="highlight-value">{{ current_prayer.name }}</strong><small>Based on the local prayer schedule</small></article>{% endif %}
-            {% if next_prayer %}<article class="highlight"><span class="highlight-label">Next prayer · {{ next_prayer.name }}</span><strong class="highlight-value">{{ next_prayer.time }}</strong><small>{% if next_prayer.minutes is not none %}About {{ (next_prayer.minutes // 60) }}h {{ (next_prayer.minutes % 60) }}m remaining{% endif %}</small></article>{% endif %}
-            {% if hijri_date %}<article class="highlight"><span class="highlight-label">Hijri date</span><strong class="highlight-value">{{ hijri_date.day }} {{ hijri_date.month.en }} {{ hijri_date.year }} AH</strong><small>{{ hijri_date.weekday.en if hijri_date.weekday else '' }}</small></article>{% endif %}
-            {% if qibla_direction is not none %}<article class="highlight"><span class="highlight-label">Qibla direction</span><strong class="highlight-value">{{ '%.1f'|format(qibla_direction|float) }}°</strong><small>Clockwise from true north</small></article>{% endif %}
+            <article class="highlight"><span class="highlight-label">{{ t.current }}</span><strong class="highlight-value">{% if current_prayer %}{{ t[prayer_labels.get(current_prayer.name, 'current')] }}{% else %}{{ t.no_current }}{% endif %}</strong></article>
+            {% if local_time %}<article class="highlight"><span class="highlight-label">{{ t.local_time }}</span><strong class="highlight-value">{{ local_time }}</strong><small>{{ city }}{% if gmt_offset %} · {{ gmt_offset }}{% endif %}</small></article>{% endif %}
+            {% if gmt_offset %}<article class="highlight"><span class="highlight-label">{{ t.gmt }}</span><strong class="highlight-value">{{ gmt_offset }}</strong></article>{% endif %}
+            {% if next_prayer %}<article class="highlight"><span class="highlight-label">{{ t.next }} · {{ t[prayer_labels.get(next_prayer.name, 'next')] }}</span><strong class="highlight-value">{{ next_prayer.time }}</strong><small>{% if next_prayer.minutes is not none %}{{ next_prayer.minutes // 60 }}h {{ next_prayer.minutes % 60 }}m {{ t.remaining }}{% endif %}</small></article>{% endif %}
+            {% if hijri_date %}<article class="highlight"><span class="highlight-label">{{ t.hijri }}</span><strong class="highlight-value">{{ hijri_date.day }} {{ hijri_date.month.en }} {{ hijri_date.year }} AH</strong></article>{% endif %}
+            {% if qibla_direction is not none %}<article class="highlight"><span class="highlight-label">{{ t.qibla }}</span><strong class="highlight-value">{{ '%.1f'|format(qibla_direction|float) }}°</strong><small>{{ t.north }}</small></article>{% endif %}
         </div>
         <div class="prayer-grid">
-            {% for p, t in prayers.items() %}
-            <article class="prayer-card"><span class="prayer-name">{{ p }}</span><time class="prayer-time">{{ t }}</time></article>
+            {% for p, time_value in prayers.items() if p in prayer_labels %}
+            <article class="prayer-card {{ 'current' if current_prayer and current_prayer.name == p }}">
+                <div class="prayer-head"><span class="prayer-name">{{ t[prayer_labels[p]] }}</span>
+                    <svg class="prayer-icon" viewBox="0 0 40 40" role="img" aria-label="{{ t[prayer_labels[p]] }} icon" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    {% if p == 'Fajr' %}<path d="M6 28h28M10 28a10 10 0 0 1 20 0M20 5v5M7 12l4 4M33 12l-4 4M4 20h5M31 20h5"/><path d="M14 28a6 6 0 0 1 12 0"/>
+                    {% elif p == 'Sunrise' %}<circle cx="20" cy="20" r="7"/><path d="M20 3v4M20 33v4M3 20h4M33 20h4M8 8l3 3M29 29l3 3M32 8l-3 3M11 29l-3 3"/>
+                    {% elif p == 'Dhuhr' %}<circle cx="20" cy="20" r="8"/><path d="M20 2v5M20 33v5M2 20h5M33 20h5M7 7l4 4M29 29l4 4M33 7l-4 4M11 29l-4 4"/>
+                    {% elif p == 'Asr' %}<circle cx="20" cy="20" r="7"/><path d="M20 4v4M20 32v4M4 20h4M32 20h4M9 9l3 3M28 28l3 3M31 9l-3 3M12 28l-3 3"/>
+                    {% elif p == 'Maghrib' %}<path d="M5 29h30M10 29a10 10 0 0 1 20 0M20 7v5M8 14l4 4M32 14l-4 4M5 22h5M30 22h5"/><path d="M12 8l3 3M28 8l-3 3"/>
+                    {% else %}<path d="M28 27A13 13 0 0 1 15 7a13 13 0 1 0 18 17 12 12 0 0 1-5 3Z"/><path d="m28 8 1.5 3.5L33 13l-3.5 1.5L28 18l-1.5-3.5L23 13l3.5-1.5L28 8Z"/>{% endif %}
+                    </svg>
+                </div><time class="prayer-time">{{ time_value }}</time>
+            </article>
             {% endfor %}
         </div>
-        <aside class="feature" aria-label="Daily remembrance"><h3>Daily remembrance</h3><p lang="ar" dir="rtl">سُبْحَانَ اللَّهِ وَبِحَمْدِهِ</p><p><strong>SubhanAllahi wa bihamdihi</strong> — Glory and praise be to Allah.</p></aside>
+        {% if prohibited %}<aside class="prohibited" aria-labelledby="prohibited-heading"><h3 id="prohibited-heading">{{ t.prohibited }}</h3><div class="prohibited-grid">
+            {% for item in prohibited %}<div class="prohibited-card {{ 'active' if item.active }}"><strong>{{ t[{'Sunrise':'sunrise','Solar noon (Zawal)':'zawal','Sunset':'sunset'}.get(item.name, 'prohibited')] }}{% if item.active %} · {{ t.active }}{% endif %}</strong><span>{{ item.start }} – {{ item.end }}</span></div>{% endfor %}
+        </div><p class="note">{{ t.prohibited_note }}</p></aside>{% endif %}
+        <aside class="feature" aria-label="{{ t.remembrance }}"><h3>{{ t.remembrance }}</h3><p lang="ar" dir="rtl">سُبْحَانَ اللَّهِ وَبِحَمْدِهِ</p><p><strong>SubhanAllahi wa bihamdihi</strong> — Glory and praise be to Allah.</p></aside>
     </section>
     {% endif %}
-
-    <footer><p>Prayer times and Hijri date are provided by Aladhan. <strong>Please verify timings with your local mosque.</strong></p><p>Qibla direction is an approximate bearing from true north.</p></footer>
+    <footer><p>{{ t.service }} <strong>{{ t.verify }}</strong></p><p>{{ t.qibla_note }}</p></footer>
 </main>
 <script>
     document.getElementById('location-form').addEventListener('submit', () => {
         const button = document.querySelector('#location-form button');
         button.disabled = true;
-        button.querySelector('.button-label').textContent = 'Finding times…';
+        button.querySelector('.button-label').textContent = {{ t.loading|tojson }};
     });
 </script>
 </body>
