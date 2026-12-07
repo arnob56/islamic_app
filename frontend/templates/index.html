@@ -1,47 +1,232 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-    <title>Islamic Prayer Time App</title>
+    <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#0b1714">
+    <title>Prayer Times | Find your daily rhythm</title>
     <style>
-        body { font-family: Arial; background: #f2f4f7; text-align: center; padding: 20px; }
-        input, button { padding: 10px; margin: 5px; }
-        table { margin: auto; border-collapse: collapse; }
-        th, td { border: 1px solid #333; padding: 8px; }
-        .error { color: red; }
-        footer { margin-top: 30px; font-size: 12px; color: #555; }
+        :root {
+            color-scheme: dark;
+            --ink: #f5f4ec;
+            --muted: #a7b3aa;
+            --gold: #e8c77a;
+            --green: #16382d;
+            --panel: rgba(18, 35, 29, .82);
+            --line: rgba(232, 199, 122, .18);
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            min-height: 100vh;
+            margin: 0;
+            padding: 48px 20px 24px;
+            color: var(--ink);
+            background:
+                radial-gradient(ellipse at 50% -15%, rgba(52, 103, 76, .42), transparent 55%),
+                radial-gradient(circle at 8% 75%, rgba(42, 87, 67, .18), transparent 30%),
+                #0b1714;
+            font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        }
+
+        .page { width: min(100%, 850px); margin: 0 auto; }
+        .hero { text-align: center; animation: rise-in .75s both; }
+        .eyebrow {
+            display: inline-flex;
+            align-items: center;
+            gap: 9px;
+            margin: 0 0 17px;
+            color: var(--gold);
+            font-size: .72rem;
+            font-weight: 700;
+            letter-spacing: .2em;
+            text-transform: uppercase;
+        }
+        .eyebrow::before, .eyebrow::after { width: 22px; height: 1px; background: var(--gold); content: ""; opacity: .65; }
+        h1 {
+            margin: 0;
+            font-family: Georgia, "Times New Roman", serif;
+            font-size: clamp(2.5rem, 7vw, 4.7rem);
+            font-weight: 400;
+            letter-spacing: -.045em;
+            line-height: 1.08;
+        }
+        h1 span { color: var(--gold); }
+        .intro { margin: 16px auto 0; color: var(--muted); font-size: 1rem; line-height: 1.7; }
+
+        .search-panel {
+            position: relative;
+            overflow: hidden;
+            margin: 38px auto 0;
+            padding: clamp(22px, 5vw, 38px);
+            border: 1px solid var(--line);
+            border-radius: 22px;
+            background: linear-gradient(145deg, rgba(26, 49, 39, .92), rgba(15, 29, 24, .9));
+            box-shadow: 0 24px 80px rgba(0, 0, 0, .24), inset 0 1px rgba(255,255,255,.035);
+            animation: rise-in .8s .1s both;
+        }
+        .search-panel::before {
+            position: absolute;
+            top: -95px;
+            right: -65px;
+            width: 210px;
+            height: 210px;
+            border: 1px solid rgba(232,199,122,.08);
+            border-radius: 50%;
+            box-shadow: 0 0 0 18px rgba(232,199,122,.025), 0 0 0 38px rgba(232,199,122,.02);
+            content: "";
+            pointer-events: none;
+        }
+        .form-heading { position: relative; margin: 0 0 20px; font-size: 1.05rem; font-weight: 600; }
+        form { position: relative; display: grid; grid-template-columns: 1fr 1fr auto; gap: 12px; }
+        .field { min-width: 0; text-align: left; }
+        label { display: block; margin: 0 0 8px 2px; color: #c4cec5; font-size: .78rem; font-weight: 600; }
+        input {
+            width: 100%;
+            min-height: 50px;
+            padding: 0 15px;
+            border: 1px solid rgba(210, 224, 213, .15);
+            border-radius: 11px;
+            outline: none;
+            background: rgba(5, 15, 12, .43);
+            color: var(--ink);
+            font: inherit;
+            transition: border-color .25s ease, box-shadow .25s ease, background .25s ease;
+        }
+        input::placeholder { color: #7f9084; }
+        input:hover { border-color: rgba(232,199,122,.4); }
+        input:focus { border-color: var(--gold); background: rgba(5,15,12,.65); box-shadow: 0 0 0 4px rgba(232,199,122,.11); }
+        button {
+            align-self: end;
+            min-height: 50px;
+            padding: 0 20px;
+            border: 0;
+            border-radius: 11px;
+            background: var(--gold);
+            color: #18251c;
+            cursor: pointer;
+            font: inherit;
+            font-size: .9rem;
+            font-weight: 750;
+            white-space: nowrap;
+            transition: transform .22s ease, box-shadow .22s ease, background .22s ease;
+        }
+        button:hover { transform: translateY(-2px); background: #f1d58e; box-shadow: 0 9px 24px rgba(232,199,122,.2); }
+        button:active { transform: translateY(0) scale(.98); }
+        button:focus-visible { outline: 3px solid rgba(245,244,236,.8); outline-offset: 3px; }
+        button[disabled] { cursor: wait; opacity: .8; }
+        .button-label::after { display: inline-block; content: " →"; transition: transform .2s ease; }
+        button:hover .button-label::after { transform: translateX(4px); }
+        .error {
+            margin: 18px 0 0;
+            padding: 13px 15px;
+            border: 1px solid rgba(255, 133, 119, .25);
+            border-radius: 10px;
+            background: rgba(133, 44, 37, .16);
+            color: #ffb5a8;
+            text-align: left;
+            animation: rise-in .35s both;
+        }
+
+        .results { margin-top: 40px; animation: rise-in .65s both; }
+        .results-heading { display: flex; align-items: end; justify-content: space-between; gap: 16px; margin-bottom: 17px; }
+        .results-heading h2 { margin: 0; font-family: Georgia, "Times New Roman", serif; font-size: clamp(1.7rem, 4vw, 2.2rem); font-weight: 400; }
+        .results-heading p { margin: 0 0 3px; color: var(--muted); font-size: .85rem; }
+        .prayer-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 12px; }
+        .prayer-card {
+            position: relative;
+            overflow: hidden;
+            min-height: 112px;
+            padding: 20px 18px;
+            border: 1px solid rgba(213, 227, 215, .1);
+            border-radius: 15px;
+            background: var(--panel);
+            text-align: left;
+            transition: transform .28s ease, border-color .28s ease, background .28s ease, box-shadow .28s ease;
+            animation: rise-in .5s both;
+            animation-delay: calc(var(--item-index, 0) * 65ms);
+        }
+        .prayer-card::after { position: absolute; right: -25px; bottom: -34px; width: 90px; height: 90px; border: 1px solid rgba(232,199,122,.09); border-radius: 50%; content: ""; transition: transform .4s ease; }
+        .prayer-card:hover { transform: translateY(-5px); border-color: rgba(232,199,122,.4); background: rgba(26,49,39,.95); box-shadow: 0 14px 30px rgba(0,0,0,.2); }
+        .prayer-card:hover::after { transform: scale(1.35); }
+        .prayer-name { display: block; margin-bottom: 12px; color: #bdc9bf; font-size: .78rem; font-weight: 650; letter-spacing: .08em; text-transform: uppercase; }
+        .prayer-time { display: block; color: var(--gold); font-family: Georgia, "Times New Roman", serif; font-size: 1.7rem; letter-spacing: -.02em; }
+        footer { margin: 48px auto 0; color: #87958a; font-size: .78rem; line-height: 1.8; text-align: center; animation: rise-in .8s .2s both; }
+        footer p { margin: 4px 0; }
+        footer strong { color: #b6c1b8; font-weight: 600; }
+
+        @keyframes rise-in { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
+        @media (max-width: 620px) {
+            body { padding: 35px 16px 22px; }
+            form { grid-template-columns: 1fr; gap: 13px; }
+            button { width: 100%; margin-top: 2px; }
+            .search-panel { margin-top: 29px; }
+            .results-heading { align-items: start; flex-direction: column; }
+            .prayer-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+            .prayer-card { min-height: 102px; padding: 16px 14px; }
+            .prayer-time { font-size: 1.5rem; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+        }
     </style>
 </head>
 <body>
+<main class="page">
+    <header class="hero">
+        <p class="eyebrow">A moment of stillness</p>
+        <h1>Prayer times,<br><span>wherever you are.</span></h1>
+        <p class="intro">Find the rhythm of your day. Enter your location to see today's prayer times.</p>
+    </header>
 
-<h1>🕌 Islamic Prayer Time</h1>
+    <section class="search-panel" aria-labelledby="search-heading">
+        <h2 class="form-heading" id="search-heading">Your location</h2>
+        <form method="POST" id="location-form">
+            <div class="field">
+                <label for="city">City</label>
+                <input id="city" name="city" placeholder="e.g. Cairo" autocomplete="address-level2" required>
+            </div>
+            <div class="field">
+                <label for="country">Country</label>
+                <input id="country" name="country" placeholder="e.g. Egypt" autocomplete="country-name" required>
+            </div>
+            <button type="submit"><span class="button-label">Find prayer times</span></button>
+        </form>
+        {% if error %}
+        <p class="error" role="alert">{{ error }}</p>
+        {% endif %}
+    </section>
 
-<form method="POST">
-    <input name="city" placeholder="City" required>
-    <input name="country" placeholder="Country" required>
-    <button type="submit">Get Prayer Times</button>
-</form>
+    {% if prayers %}
+    <section class="results" aria-labelledby="results-heading" aria-live="polite">
+        <div class="results-heading">
+            <h2 id="results-heading">Today's timings</h2>
+            <p>May your day be filled with peace.</p>
+        </div>
+        <div class="prayer-grid">
+            {% for p, t in prayers.items() %}
+            <article class="prayer-card" style="--item-index: {{ loop.index0 }}">
+                <span class="prayer-name">{{ p }}</span>
+                <time class="prayer-time">{{ t }}</time>
+            </article>
+            {% endfor %}
+        </div>
+    </section>
+    {% endif %}
 
-{% if error %}
-<p class="error">{{ error }}</p>
-{% endif %}
-
-{% if prayers %}
-<table>
-<tr><th>Prayer</th><th>Time</th></tr>
-{% for p, t in prayers.items() %}
-<tr><td>{{ p }}</td><td>{{ t }}</td></tr>
-{% endfor %}
-</table>
-{% endif %}
-
-<footer>
-<p>
-Disclaimer: Prayer times are calculated using public APIs.
-Always verify with your local mosque.
-</p>
-<p>Powered by Aladhan API</p>
-</footer>
-
+    <footer>
+        <p>Prayer times are calculated using public APIs. <strong>Please verify with your local mosque.</strong></p>
+        <p>Powered by Aladhan API</p>
+    </footer>
+</main>
+<script>
+    const form = document.getElementById('location-form');
+    form.addEventListener('submit', () => {
+        const button = form.querySelector('button');
+        button.disabled = true;
+        button.querySelector('.button-label').textContent = 'Finding times…';
+    });
+</script>
 </body>
 </html>
