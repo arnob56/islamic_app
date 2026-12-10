@@ -20,13 +20,11 @@ _CLOCK_RE = re.compile(r"^(\d{1,2}):(\d{2})(?:\s*(AM|PM))?", re.IGNORECASE)
 
 
 def _get_aladhan(path, params=None):
-    """Fetch from Aladhan with bounded retries and a strict timeout."""
     last_error = None
     for attempt in range(3):
         try:
             response = requests.get(
-                f"{ALADHAN_BASE_URL}/{path.lstrip('/')}",
-                params=params,
+                f"{ALADHAN_BASE_URL}/{path.lstrip('/')}", params=params,
                 timeout=REQUEST_TIMEOUT,
                 headers={"Accept": "application/json", "User-Agent": "IslamicCompanion/1.0"},
             )
@@ -45,7 +43,6 @@ def _get_aladhan(path, params=None):
 
 
 def _timings_for(city, country, method):
-    """Return an independent copy so response formatting never corrupts the cache."""
     key = (city.casefold(), country.casefold(), method)
     now = monotonic()
     with _cache_lock:
@@ -64,7 +61,7 @@ def _timings_for(city, country, method):
 
 
 def _parse_clock(value):
-    """Parse either API 24-hour values or already-formatted 12-hour values."""
+    """Parse either upstream 24-hour clocks or explicit AM/PM clocks."""
     match = _CLOCK_RE.match(str(value).strip())
     if not match:
         return None
@@ -86,26 +83,7 @@ def _format_clock(value):
     return parsed.strftime("%I:%M %p").lstrip("0") if parsed else str(value)
 
 
-def _enrich_prayer_payload(payload, location):
-    """Add current-waqt metadata to a fresh copy of the upstream response."""
-    result = deepcopy(payload)
-    data = result["data"]
-    meta = data.get("meta") or {}
-    current, following, prohibited, local_time, gmt_offset = _prayer_status(
-        data["timings"], meta.get("timezone", "UTC")
-    )
-    data["timings"] = {name: _format_clock(value) for name, value in data["timings"].items()}
-    data["currentPrayer"] = current
-    data["nextPrayer"] = following
-    data["prohibitedPrayerTimes"] = prohibited
-    data["currentLocalTime"] = local_time
-    data["gmtOffset"] = gmt_offset
-    data["location"] = location
-    return result
-
-
 def _prayer_status(timings, timezone_name):
-    """Return the active prayer only during a real, open prayer interval."""
     try:
         zone = ZoneInfo(timezone_name)
     except (ZoneInfoNotFoundError, TypeError):
@@ -145,11 +123,8 @@ def _prayer_status(timings, timezone_name):
     next_prayer = None
     if upcoming:
         moment, name = upcoming[0]
-        next_prayer = {
-            "name": name,
-            "time": _format_clock(moment.strftime("%H:%M")),
-            "minutes": max(0, int((moment - now).total_seconds() // 60)),
-        }
+        next_prayer = {"name": name, "time": _format_clock(moment.strftime("%H:%M")),
+                       "minutes": max(0, int((moment - now).total_seconds() // 60))}
 
     prohibited = []
     windows = (
@@ -161,16 +136,31 @@ def _prayer_status(timings, timezone_name):
         anchor = at(today, anchor_name)
         if anchor:
             start, end = anchor + before, anchor + after
-            prohibited.append({
-                "name": label,
-                "start": _format_clock(start.strftime("%H:%M")),
-                "end": _format_clock(end.strftime("%H:%M")),
-                "active": start <= now < end,
-            })
+            prohibited.append({"name": label, "start": _format_clock(start.strftime("%H:%M")),
+                               "end": _format_clock(end.strftime("%H:%M")),
+                               "active": start <= now < end})
 
     offset = now.strftime("%z")
     gmt = f"GMT{offset[:3]}:{offset[3:]}" if offset else "GMT"
-    return ({"name": active} if active else None), next_prayer, prohibited, now.strftime("%I:%M %p").lstrip("0"), gmt
+    return ({"name": active} if active else None), next_prayer, prohibited, \
+           now.strftime("%I:%M %p").lstrip("0"), gmt
+
+
+def _enrich_prayer_payload(payload, location):
+    result = deepcopy(payload)
+    data = result["data"]
+    meta = data.get("meta") or {}
+    current, following, prohibited, local_time, gmt_offset = _prayer_status(
+        data["timings"], meta.get("timezone", "UTC")
+    )
+    data["timings"] = {name: _format_clock(value) for name, value in data["timings"].items()}
+    data["currentPrayer"] = current
+    data["nextPrayer"] = following
+    data["prohibitedPrayerTimes"] = prohibited
+    data["currentLocalTime"] = local_time
+    data["gmtOffset"] = gmt_offset
+    data["location"] = location
+    return result
 
 
 @router.get("/prayer-times")
@@ -179,7 +169,6 @@ def get_prayer_times(
     country: str = Query(..., min_length=1, max_length=100),
     method: int = Query(2, ge=0, le=23),
 ):
-    """Get prayer timings by city and country."""
     city, country = city.strip(), country.strip()
     if not city or not country:
         raise HTTPException(status_code=422, detail="City and country must not be blank")
@@ -196,11 +185,8 @@ def get_prayer_times_by_coordinates(
     longitude: float = Query(..., ge=-180, le=180),
     method: int = Query(2, ge=0, le=23),
 ):
-    """Alternative prayer-time API using exact coordinates instead of ambiguous city names."""
-    payload = _get_aladhan(
-        "timings",
-        params={"latitude": latitude, "longitude": longitude, "method": method},
-    )
+    """More reliable alternative that uses exact coordinates rather than city-name lookup."""
+    payload = _get_aladhan("timings", params={"latitude": latitude, "longitude": longitude, "method": method})
     data = payload.get("data")
     if not isinstance(data, dict) or not isinstance(data.get("timings"), dict):
         raise HTTPException(status_code=502, detail="Prayer service returned incomplete timing data")
@@ -208,8 +194,6 @@ def get_prayer_times_by_coordinates(
 
 
 @router.get("/qibla")
-def get_qibla(
-    latitude: float = Query(..., ge=-90, le=90),
-    longitude: float = Query(..., ge=-180, le=180),
-):
+def get_qibla(latitude: float = Query(..., ge=-90, le=90),
+               longitude: float = Query(..., ge=-180, le=180)):
     return _get_aladhan(f"qibla/{latitude}/{longitude}")
