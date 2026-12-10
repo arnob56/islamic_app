@@ -88,7 +88,6 @@ def _prayer_status(timings, timezone_name):
         zone = ZoneInfo(timezone_name)
     except (ZoneInfoNotFoundError, TypeError):
         zone = datetime.now().astimezone().tzinfo
-
     now = datetime.now(zone)
     today = now.date()
     prayer_names = ("Fajr", "Sunrise", "Dhuhr", "Asr", "Maghrib", "Isha")
@@ -105,7 +104,6 @@ def _prayer_status(timings, timezone_name):
         ("Maghrib", at(today, "Maghrib"), at(today, "Isha")),
         ("Isha", at(today, "Isha"), at(today + timedelta(days=1), "Fajr")),
     )
-
     active = None
     for name, start, end in intervals:
         if start is not None and end is not None and start <= now < end:
@@ -119,7 +117,6 @@ def _prayer_status(timings, timezone_name):
             if moment and moment > now:
                 upcoming.append((moment, name))
     upcoming.sort()
-
     next_prayer = None
     if upcoming:
         moment, name = upcoming[0]
@@ -139,7 +136,6 @@ def _prayer_status(timings, timezone_name):
             prohibited.append({"name": label, "start": _format_clock(start.strftime("%H:%M")),
                                "end": _format_clock(end.strftime("%H:%M")),
                                "active": start <= now < end})
-
     offset = now.strftime("%z")
     gmt = f"GMT{offset[:3]}:{offset[3:]}" if offset else "GMT"
     return ({"name": active} if active else None), next_prayer, prohibited, \
@@ -164,28 +160,22 @@ def _enrich_prayer_payload(payload, location):
 
 
 @router.get("/prayer-times")
-def get_prayer_times(
-    city: str = Query(..., min_length=1, max_length=100),
-    country: str = Query(..., min_length=1, max_length=100),
-    method: int = Query(2, ge=0, le=23),
-):
+def get_prayer_times(city: str = Query(..., min_length=1, max_length=100),
+                     country: str = Query(..., min_length=1, max_length=100),
+                     method: int = Query(2, ge=0, le=23)):
     city, country = city.strip(), country.strip()
     if not city or not country:
         raise HTTPException(status_code=422, detail="City and country must not be blank")
     payload = _timings_for(city, country, method)
-    data = payload["data"]
-    if not isinstance(data.get("timings"), dict):
+    if not isinstance(payload["data"].get("timings"), dict):
         raise HTTPException(status_code=502, detail="Prayer service returned incomplete timing data")
     return _enrich_prayer_payload(payload, {"city": city, "country": country})
 
 
 @router.get("/prayer-times/coordinates")
-def get_prayer_times_by_coordinates(
-    latitude: float = Query(..., ge=-90, le=90),
-    longitude: float = Query(..., ge=-180, le=180),
-    method: int = Query(2, ge=0, le=23),
-):
-    """More reliable alternative that uses exact coordinates rather than city-name lookup."""
+def get_prayer_times_by_coordinates(latitude: float = Query(..., ge=-90, le=90),
+                                    longitude: float = Query(..., ge=-180, le=180),
+                                    method: int = Query(2, ge=0, le=23)):
     payload = _get_aladhan("timings", params={"latitude": latitude, "longitude": longitude, "method": method})
     data = payload.get("data")
     if not isinstance(data, dict) or not isinstance(data.get("timings"), dict):
