@@ -1,6 +1,8 @@
 """Prayer-time API integration and Islamic calendar helpers."""
 
+from copy import deepcopy
 from datetime import datetime, timedelta
+import re
 from threading import Lock
 from time import monotonic, sleep
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
@@ -14,6 +16,7 @@ REQUEST_TIMEOUT = (3.05, 8)
 CACHE_TTL_SECONDS = 300
 _cache = {}
 _cache_lock = Lock()
+_CLOCK_RE = re.compile(r"^(\d{1,2}):(\d{2})(?:\s*(AM|PM))?", re.IGNORECASE)
 
 
 def _get_aladhan(path, params=None):
@@ -42,33 +45,63 @@ def _get_aladhan(path, params=None):
 
 
 def _timings_for(city, country, method):
+    """Return an independent copy so response formatting never corrupts the cache."""
     key = (city.casefold(), country.casefold(), method)
     now = monotonic()
     with _cache_lock:
         cached = _cache.get(key)
         if cached and now - cached[0] < CACHE_TTL_SECONDS:
-            return cached[1]
+            return deepcopy(cached[1])
     payload = _get_aladhan("timingsByCity", params={"city": city, "country": country, "method": method})
     data = payload.get("data")
     if not isinstance(data, dict) or not isinstance(data.get("timings"), dict):
         raise HTTPException(status_code=502, detail="Prayer service returned incomplete timing data")
     with _cache_lock:
-        _cache[key] = (now, payload)
+        _cache[key] = (now, deepcopy(payload))
         if len(_cache) > 500:
             _cache.pop(min(_cache, key=lambda item: _cache[item][0]), None)
-    return payload
+    return deepcopy(payload)
 
 
 def _parse_clock(value):
-    try:
-        return datetime.strptime(str(value).split()[0], "%H:%M").time()
-    except (ValueError, IndexError, TypeError):
+    """Parse either API 24-hour values or already-formatted 12-hour values."""
+    match = _CLOCK_RE.match(str(value).strip())
+    if not match:
         return None
+    hour, minute = int(match.group(1)), int(match.group(2))
+    suffix = (match.group(3) or "").upper()
+    if minute > 59:
+        return None
+    if suffix:
+        if not 1 <= hour <= 12:
+            return None
+        hour = (hour % 12) + (12 if suffix == "PM" else 0)
+    elif hour > 23:
+        return None
+    return datetime.strptime(f"{hour:02d}:{minute:02d}", "%H:%M").time()
 
 
 def _format_clock(value):
     parsed = _parse_clock(value)
     return parsed.strftime("%I:%M %p").lstrip("0") if parsed else str(value)
+
+
+def _enrich_prayer_payload(payload, location):
+    """Add current-waqt metadata to a fresh copy of the upstream response."""
+    result = deepcopy(payload)
+    data = result["data"]
+    meta = data.get("meta") or {}
+    current, following, prohibited, local_time, gmt_offset = _prayer_status(
+        data["timings"], meta.get("timezone", "UTC")
+    )
+    data["timings"] = {name: _format_clock(value) for name, value in data["timings"].items()}
+    data["currentPrayer"] = current
+    data["nextPrayer"] = following
+    data["prohibitedPrayerTimes"] = prohibited
+    data["currentLocalTime"] = local_time
+    data["gmtOffset"] = gmt_offset
+    data["location"] = location
+    return result
 
 
 def _prayer_status(timings, timezone_name):
@@ -87,9 +120,6 @@ def _prayer_status(timings, timezone_name):
         clock = clock_times.get(name)
         return datetime.combine(day, clock, tzinfo=zone) if clock else None
 
-    # Prayer intervals must be bounded by the two prayer boundaries.
-    # Sunrise is deliberately not a prayer, so the gap after Fajr and before
-    # Dhuhr is returned as no active prayer. Isha is never inferred for daytime.
     intervals = (
         ("Fajr", at(today, "Fajr"), at(today, "Sunrise")),
         ("Dhuhr", at(today, "Dhuhr"), at(today, "Asr")),
@@ -101,8 +131,6 @@ def _prayer_status(timings, timezone_name):
     active = None
     for name, start, end in intervals:
         if start is not None and end is not None and start <= now < end:
-            # Before Isha and after Fajr/Maghrib boundaries, this guard prevents
-            # stale or midnight-crossing intervals from assigning the wrong Waqt.
             active = name
             break
 
@@ -151,24 +179,32 @@ def get_prayer_times(
     country: str = Query(..., min_length=1, max_length=100),
     method: int = Query(2, ge=0, le=23),
 ):
+    """Get prayer timings by city and country."""
     city, country = city.strip(), country.strip()
     if not city or not country:
         raise HTTPException(status_code=422, detail="City and country must not be blank")
-
     payload = _timings_for(city, country, method)
     data = payload["data"]
-    meta = data.get("meta") or {}
-    current, following, prohibited, local_time, gmt_offset = _prayer_status(
-        data["timings"], meta.get("timezone", "UTC")
+    if not isinstance(data.get("timings"), dict):
+        raise HTTPException(status_code=502, detail="Prayer service returned incomplete timing data")
+    return _enrich_prayer_payload(payload, {"city": city, "country": country})
+
+
+@router.get("/prayer-times/coordinates")
+def get_prayer_times_by_coordinates(
+    latitude: float = Query(..., ge=-90, le=90),
+    longitude: float = Query(..., ge=-180, le=180),
+    method: int = Query(2, ge=0, le=23),
+):
+    """Alternative prayer-time API using exact coordinates instead of ambiguous city names."""
+    payload = _get_aladhan(
+        "timings",
+        params={"latitude": latitude, "longitude": longitude, "method": method},
     )
-    data["timings"] = {name: _format_clock(value) for name, value in data["timings"].items()}
-    data["currentPrayer"] = current
-    data["nextPrayer"] = following
-    data["prohibitedPrayerTimes"] = prohibited
-    data["currentLocalTime"] = local_time
-    data["gmtOffset"] = gmt_offset
-    data["location"] = {"city": city, "country": country}
-    return payload
+    data = payload.get("data")
+    if not isinstance(data, dict) or not isinstance(data.get("timings"), dict):
+        raise HTTPException(status_code=502, detail="Prayer service returned incomplete timing data")
+    return _enrich_prayer_payload(payload, {"latitude": latitude, "longitude": longitude})
 
 
 @router.get("/qibla")
