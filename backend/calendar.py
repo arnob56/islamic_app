@@ -2,12 +2,11 @@
 
 import io
 import re
-from datetime import datetime
 
 from fastapi import APIRouter, HTTPException, Query
 from fastapi.responses import StreamingResponse
 from reportlab.lib import colors
-from reportlab.lib.pagesizes import A4
+from reportlab.lib.pagesizes import A4, landscape
 from reportlab.lib.units import mm
 from reportlab.pdfgen import canvas
 
@@ -28,85 +27,102 @@ def _display_time(value):
     return parsed.strftime("%I:%M %p").lstrip("0") if parsed else "—"
 
 
+def _safe_pdf_text(value):
+    """Keep built-in PDF fonts safe for non-Latin city names."""
+    return str(value).encode("latin-1", "replace").decode("latin-1")
+
+
 def _draw_calendar(rows, city, country, hijri_year):
+    """Render a landscape A4 calendar, splitting long months across pages."""
     buffer = io.BytesIO()
-    page_width, page_height = A4
-    pdf = canvas.Canvas(buffer, pagesize=A4, pageCompression=1)
-    pdf.setTitle(f"Ramadan {hijri_year} Prayer Calendar - {city}")
+    page_width, page_height = landscape(A4)
+    pdf = canvas.Canvas(buffer, pagesize=(page_width, page_height), pageCompression=1)
+    pdf.setTitle(_safe_pdf_text(f"Ramadan {hijri_year} Prayer Calendar - {city}"))
     pdf.setAuthor("Islamic Companion")
 
-    margin = 15 * mm
-    table_top = page_height - 67 * mm
-    row_height = 8.0 * mm
-    columns = [margin, margin + 18 * mm, margin + 49 * mm, margin + 84 * mm,
-               margin + 114 * mm, margin + 144 * mm, margin + 174 * mm, page_width - margin]
+    margin = 13 * mm
+    table_top = page_height - 49 * mm
+    header_h = 8 * mm
+    row_height = 7.0 * mm
+    available_rows = int((table_top - header_h - 21 * mm) // row_height)
+    # Deliberately use two pages for a readable, print-friendly layout.
+    page_capacity = max(1, min(16, available_rows))
+    table_width = page_width - 2 * margin
+    widths = [15, 29, 34, 30, 30, 30, 34, 30]
+    scale = table_width / sum(widths)
+    boundaries = [margin]
+    for width in widths:
+        boundaries.append(boundaries[-1] + width * scale)
 
-    # Warm paper background and a clean, editorial masthead.
-    pdf.setFillColor(PAPER)
-    pdf.rect(0, 0, page_width, page_height, fill=1, stroke=0)
-    pdf.setFillColor(GREEN)
-    pdf.roundRect(margin, page_height - 54 * mm, page_width - 2 * margin, 39 * mm, 5 * mm, fill=1, stroke=0)
-    pdf.setFillColor(GOLD)
-    pdf.circle(page_width - margin - 12 * mm, page_height - 27 * mm, 8 * mm, fill=0, stroke=1)
-    pdf.circle(page_width - margin - 12 * mm, page_height - 27 * mm, 5 * mm, fill=0, stroke=1)
+    page_rows = [rows[i:i + page_capacity] for i in range(0, len(rows), page_capacity)]
+    for page_index, page_data in enumerate(page_rows, start=1):
+        pdf.setFillColor(PAPER)
+        pdf.rect(0, 0, page_width, page_height, fill=1, stroke=0)
 
-    pdf.setFillColor(colors.HexColor("#EBD79F"))
-    pdf.setFont("Helvetica-Bold", 8)
-    pdf.drawString(margin + 8 * mm, page_height - 25 * mm, "THE HOLY MONTH · PRAYER PLANNER")
-    pdf.setFillColor(colors.white)
-    pdf.setFont("Helvetica-Bold", 23)
-    pdf.drawString(margin + 8 * mm, page_height - 37 * mm, "Ramadan Calendar")
-    pdf.setFillColor(colors.HexColor("#E5EEE7"))
-    pdf.setFont("Helvetica", 9)
-    pdf.drawString(margin + 8 * mm, page_height - 46 * mm, f"{city}, {country}  ·  Hijri year {hijri_year}")
+        pdf.setFillColor(GREEN)
+        pdf.roundRect(margin, page_height - 40 * mm, table_width, 32 * mm, 4 * mm, fill=1, stroke=0)
+        pdf.setFillColor(GOLD)
+        pdf.circle(page_width - margin - 12 * mm, page_height - 24 * mm, 7 * mm, fill=0, stroke=1)
+        pdf.circle(page_width - margin - 12 * mm, page_height - 24 * mm, 4 * mm, fill=0, stroke=1)
 
-    # Helpful Sehri/Iftar legend cards.
-    card_y = page_height - 64 * mm
-    card_w = (page_width - 2 * margin - 5 * mm) / 2
-    for x, label, caption, color in (
-        (margin, "SEHRI ENDS", "Fajr begins", GREEN),
-        (margin + card_w + 5 * mm, "IFTAR", "At Maghrib", colors.HexColor("#B56B3D")),
-    ):
-        pdf.setFillColor(colors.white)
-        pdf.setStrokeColor(colors.HexColor("#E7E2D6"))
-        pdf.roundRect(x, card_y, card_w, 15 * mm, 3 * mm, fill=1, stroke=1)
-        pdf.setFillColor(color)
+        pdf.setFillColor(colors.HexColor("#EBD79F"))
         pdf.setFont("Helvetica-Bold", 8)
-        pdf.drawString(x + 5 * mm, card_y + 9 * mm, label)
+        pdf.drawString(margin + 7 * mm, page_height - 18 * mm, "THE HOLY MONTH  /  PRAYER PLANNER")
+        pdf.setFillColor(colors.white)
+        pdf.setFont("Helvetica-Bold", 20)
+        pdf.drawString(margin + 7 * mm, page_height - 28 * mm, "Ramadan Calendar")
+        pdf.setFillColor(colors.HexColor("#E5EEE7"))
+        pdf.setFont("Helvetica", 8.5)
+        pdf.drawString(margin + 7 * mm, page_height - 35 * mm,
+                       _safe_pdf_text(f"{city}, {country}  ·  Hijri year {hijri_year}"))
+
+        # Sehri and iftar pointers are shown as a compact legend on each page.
+        legend_y = page_height - 47 * mm
+        pdf.setFillColor(GREEN)
+        pdf.setFont("Helvetica-Bold", 8)
+        pdf.drawString(margin, legend_y, "SEHRI ENDS: Fajr begins")
+        pdf.setFillColor(colors.HexColor("#B56B3D"))
+        pdf.drawString(margin + 76 * mm, legend_y, "IFTAR: At Maghrib")
         pdf.setFillColor(MUTED)
-        pdf.setFont("Helvetica", 8)
-        pdf.drawString(x + 5 * mm, card_y + 4 * mm, caption)
+        pdf.setFont("Helvetica", 7.5)
+        pdf.drawRightString(page_width - margin, legend_y,
+                            f"DAYS {page_data[0]['day']}–{page_data[-1]['day']}")
 
-    headers = ["DAY", "DATE", "WEEKDAY", "FAJR", "DHUHR", "ASR", "MAGHRIB", "ISHA"]
-    header_h = 9 * mm
-    pdf.setFillColor(INK)
-    pdf.roundRect(margin, table_top - header_h, page_width - 2 * margin, header_h, 2 * mm, fill=1, stroke=0)
-    pdf.setFillColor(colors.white)
-    pdf.setFont("Helvetica-Bold", 7.2)
-    for i, label in enumerate(headers):
-        pdf.drawCentredString((columns[i] + columns[i + 1]) / 2, table_top - 5.8 * mm, label)
+        headers = ["DAY", "DATE", "WEEKDAY", "FAJR", "DHUHR", "ASR", "MAGHRIB", "ISHA"]
+        pdf.setFillColor(INK)
+        pdf.roundRect(margin, table_top - header_h, table_width, header_h, 1.8 * mm, fill=1, stroke=0)
+        pdf.setFillColor(colors.white)
+        pdf.setFont("Helvetica-Bold", 7.3)
+        for col_index, label in enumerate(headers):
+            center = (boundaries[col_index] + boundaries[col_index + 1]) / 2
+            pdf.drawCentredString(center, table_top - 5.2 * mm, label)
 
-    y = table_top - header_h
-    for index, row in enumerate(rows):
-        bottom = y - row_height
-        pdf.setFillColor(colors.white if index % 2 == 0 else colors.HexColor("#F1EEE5"))
-        pdf.rect(margin, bottom, page_width - 2 * margin, row_height, fill=1, stroke=0)
-        pdf.setFillColor(GREEN if index == 0 else INK)
-        pdf.setFont("Helvetica-Bold" if index == 0 else "Helvetica", 8)
-        values = [str(row.get("day", "")), row.get("date", "—"), row.get("weekday", "—"),
-                  row.get("Fajr", "—"), row.get("Dhuhr", "—"), row.get("Asr", "—"),
-                  row.get("Maghrib", "—"), row.get("Isha", "—")]
-        for i, value in enumerate(values):
-            pdf.drawCentredString((columns[i] + columns[i + 1]) / 2, bottom + 2.7 * mm, value[:18])
-        y = bottom
+        y = table_top - header_h
+        for row_index, row in enumerate(page_data):
+            bottom = y - row_height
+            pdf.setFillColor(colors.white if row_index % 2 == 0 else colors.HexColor("#F1EEE5"))
+            pdf.rect(margin, bottom, table_width, row_height, fill=1, stroke=0)
+            pdf.setFillColor(GREEN if row.get("day") == "1" else INK)
+            pdf.setFont("Helvetica-Bold" if row.get("day") == "1" else "Helvetica", 8)
+            values = [str(row.get("day", "")), row.get("date", "—"), row.get("weekday", "—"),
+                      row.get("Fajr", "—"), row.get("Dhuhr", "—"), row.get("Asr", "—"),
+                      row.get("Maghrib", "—"), row.get("Isha", "—")]
+            for col_index, value in enumerate(values):
+                center = (boundaries[col_index] + boundaries[col_index + 1]) / 2
+                pdf.drawCentredString(center, bottom + 2.4 * mm, _safe_pdf_text(value[:20]))
+            y = bottom
 
-    pdf.setStrokeColor(GOLD)
-    pdf.setLineWidth(1)
-    pdf.line(margin, 17 * mm, page_width - margin, 17 * mm)
-    pdf.setFillColor(MUTED)
-    pdf.setFont("Helvetica", 7.5)
-    pdf.drawString(margin, 12 * mm, "Prayer times are calculated for the selected location. Please verify with your local mosque.")
-    pdf.drawRightString(page_width - margin, 12 * mm, "RAMADAN  ·  ISLAMIC COMPANION")
+        pdf.setStrokeColor(GOLD)
+        pdf.setLineWidth(1)
+        pdf.line(margin, 14 * mm, page_width - margin, 14 * mm)
+        pdf.setFillColor(MUTED)
+        pdf.setFont("Helvetica", 7)
+        pdf.drawString(margin, 9 * mm,
+                       "Times are calculated for the selected location. Please verify with your local mosque.")
+        pdf.drawRightString(page_width - margin, 9 * mm,
+                            f"RAMADAN  ·  {page_index}/{len(page_rows)}")
+        pdf.showPage()
+
     pdf.save()
     buffer.seek(0)
     return buffer
@@ -141,14 +157,16 @@ def ramadan_calendar(
         gregorian = date_data.get("gregorian") or {}
         timings = item.get("timings") or {}
         rows.append({
-            "day": hijri.get("day", ""),
+            "day": str(hijri.get("day", "")),
             "date": gregorian.get("date", "—"),
             "weekday": (gregorian.get("weekday") or {}).get("en", "—"),
-            **{name: _display_time(timings.get(name, "")) for name in ("Fajr", "Dhuhr", "Asr", "Maghrib", "Isha")},
+            **{name: _display_time(timings.get(name, ""))
+               for name in ("Fajr", "Dhuhr", "Asr", "Maghrib", "Isha")},
         })
     if not rows:
         raise HTTPException(status_code=502, detail="Calendar service returned no Ramadan dates")
 
+    rows.sort(key=lambda row: int(row["day"]) if row["day"].isdigit() else 0)
     pdf = _draw_calendar(rows, city, country, hijri_year)
     safe_city = re.sub(r"[^a-z0-9-]+", "-", city.lower()).strip("-") or "location"
     filename = f"ramadan-{hijri_year}-{safe_city}.pdf"
