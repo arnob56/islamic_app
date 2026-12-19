@@ -748,32 +748,97 @@
 (() => {
     const citySelect = document.getElementById('city');
     const countrySelect = document.getElementById('country');
-    if (citySelect && countrySelect) {
-        citySelect.addEventListener('change', () => {
-            const selectedOption = citySelect.options[citySelect.selectedIndex];
-            const mappedCountry = selectedOption?.dataset?.country;
-            if (mappedCountry) {
-                countrySelect.value = mappedCountry;
+    const form = document.getElementById('location-form');
+    const currentCity = {{ city|tojson }};
+    const currentCountry = {{ country|tojson }};
+
+    function populateCitiesForCountry(locations, countryName, selectedCity) {
+        if (!citySelect) return;
+        const cities = locations[countryName] || [];
+        citySelect.innerHTML = '';
+
+        // Add cities for the selected country
+        const countryGroup = document.createElement('optgroup');
+        countryGroup.label = countryName;
+        let matched = false;
+        cities.forEach(c => {
+            const opt = document.createElement('option');
+            opt.value = c;
+            opt.textContent = c;
+            opt.dataset.country = countryName;
+            if (selectedCity && c.toLowerCase() === selectedCity.toLowerCase()) {
+                opt.selected = true;
+                matched = true;
             }
+            countryGroup.appendChild(opt);
         });
-        countrySelect.addEventListener('change', () => {
-            const chosenCountry = countrySelect.value;
-            const currentOption = citySelect.options[citySelect.selectedIndex];
-            if (currentOption?.dataset?.country !== chosenCountry) {
-                const firstMatch = Array.from(citySelect.options).find(opt => opt.dataset.country === chosenCountry);
-                if (firstMatch) {
-                    citySelect.value = firstMatch.value;
-                }
-            }
-        });
+        if (selectedCity && !matched && !selectedCity.includes(',')) {
+            const customOpt = document.createElement('option');
+            customOpt.value = selectedCity;
+            customOpt.textContent = selectedCity;
+            customOpt.dataset.country = countryName;
+            customOpt.selected = true;
+            countryGroup.prepend(customOpt);
+        }
+        citySelect.appendChild(countryGroup);
     }
 
-    const form = document.getElementById('location-form');
+    if (citySelect && countrySelect) {
+        fetch('/static/locations.json')
+            .then(r => r.ok ? r.json() : Promise.reject())
+            .then(locations => {
+                const allCountries = Object.keys(locations);
+                if (!allCountries.length) return;
+
+                // Populate all 221 countries
+                const chosenCountry = allCountries.find(c => c.toLowerCase() === (currentCountry || '').toLowerCase()) || 'Bangladesh';
+                countrySelect.innerHTML = '';
+                allCountries.forEach(c => {
+                    const opt = document.createElement('option');
+                    opt.value = c;
+                    opt.textContent = c;
+                    if (c === chosenCountry) opt.selected = true;
+                    countrySelect.appendChild(opt);
+                });
+
+                populateCitiesForCountry(locations, chosenCountry, currentCity);
+
+                countrySelect.addEventListener('change', () => {
+                    const nextCountry = countrySelect.value;
+                    populateCitiesForCountry(locations, nextCountry, null);
+                    if (form && citySelect.value) {
+                        form.submit();
+                    }
+                });
+
+                citySelect.addEventListener('change', () => {
+                    const selectedOption = citySelect.options[citySelect.selectedIndex];
+                    const mappedCountry = selectedOption?.dataset?.country;
+                    if (mappedCountry) {
+                        countrySelect.value = mappedCountry;
+                    }
+                    if (form) {
+                        form.submit();
+                    }
+                });
+            })
+            .catch(() => {
+                citySelect.addEventListener('change', () => {
+                    const selectedOption = citySelect.options[citySelect.selectedIndex];
+                    const mappedCountry = selectedOption?.dataset?.country;
+                    if (mappedCountry) countrySelect.value = mappedCountry;
+                    if (form) form.submit();
+                });
+            });
+    }
+
     if (form) {
         form.addEventListener('submit', () => {
             const button = form.querySelector('button');
-            button.disabled = true;
-            button.querySelector('.button-label').textContent = {{ t.loading|tojson }};
+            if (button) {
+                button.disabled = true;
+                button.querySelector('.button-label').textContent = {{ t.loading|tojson }};
+            }
         });
     }
 
@@ -803,7 +868,8 @@
     if (!grid) return;
 
     const city = {{ city|tojson }}, country = {{ country|tojson }}, language = {{ lang|tojson }};
-    let zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    const metaLat = {{ latitude|tojson }}, metaLon = {{ longitude|tojson }};
+    let zone = {{ timezone_name|tojson }} || Intl.DateTimeFormat().resolvedOptions().timeZone;
     const bn = language === 'bn';
     const labels = {
         Fajr: bn ? 'ফজর' : 'Fajr',
@@ -886,16 +952,18 @@
     setInterval(refresh, 1000);
 
     const coordMatch = city.match(/^(-?\d+(?:\.\d+)?),\s*(-?\d+(?:\.\d+)?)$/);
-    const weatherPromise = coordMatch
-        ? fetch(`https://api.open-meteo.com/v1/forecast?latitude=${coordMatch[1]}&longitude=${coordMatch[2]}&current=temperature_2m&timezone=auto&temperature_unit=celsius`)
+    const weatherLat = metaLat ?? (coordMatch ? coordMatch[1] : null);
+    const weatherLon = metaLon ?? (coordMatch ? coordMatch[2] : null);
+    const weatherPromise = (weatherLat != null && weatherLon != null)
+        ? fetch(`https://api.open-meteo.com/v1/forecast?latitude=${weatherLat}&longitude=${weatherLon}&current=temperature_2m&timezone=auto&temperature_unit=celsius`)
             .then(r => r.ok ? r.json() : Promise.reject())
-            .then(w => { if (w?.timezone) zone = w.timezone; return w; })
-        : fetch('https://geocoding-api.open-meteo.com/v1/search?name=' + encodeURIComponent(city + ', ' + country) + '&count=1&language=en&format=json')
+            .then(w => { if (!{{ timezone_name|tojson }} && w?.timezone) zone = w.timezone; return w; })
+        : fetch('https://geocoding-api.open-meteo.com/v1/search?name=' + encodeURIComponent(city) + '&count=1&language=en&format=json')
             .then(r => r.ok ? r.json() : Promise.reject())
             .then(g => {
                 const place = g.results?.[0];
                 if (!place) return null;
-                zone = place.timezone || zone;
+                if (!{{ timezone_name|tojson }}) zone = place.timezone || zone;
                 document.getElementById('weather-place').textContent = place.name;
                 return fetch(`https://api.open-meteo.com/v1/forecast?latitude=${place.latitude}&longitude=${place.longitude}&current=temperature_2m&temperature_unit=celsius`)
                     .then(r => r.ok ? r.json() : Promise.reject());

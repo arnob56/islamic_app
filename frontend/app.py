@@ -198,6 +198,8 @@ def home():
     hijri_date = current_prayer = next_prayer = qibla_direction = None
     prohibited = []
     local_time = gmt_offset = None
+    timezone_name = ""
+    latitude = longitude = None
     error = None
 
     use_coords = False
@@ -229,6 +231,9 @@ def home():
             prohibited = data.get("prohibitedPrayerTimes", [])
             local_time, gmt_offset = data.get("currentLocalTime"), data.get("gmtOffset")
             hijri_date = (data.get("date") or {}).get("hijri")
+            meta = data.get("meta") or {}
+            timezone_name = meta.get("timezone", "")
+            latitude, longitude = lat_f, lon_f
             try:
                 qibla = _api_get("qibla", latitude=lat_f, longitude=lon_f)
                 qibla_direction = (qibla.get("data") or {}).get("direction")
@@ -260,6 +265,7 @@ def home():
                 local_time, gmt_offset = data.get("currentLocalTime"), data.get("gmtOffset")
                 hijri_date = (data.get("date") or {}).get("hijri")
                 meta = data.get("meta") or {}
+                timezone_name = meta.get("timezone", "")
                 latitude, longitude = meta.get("latitude"), meta.get("longitude")
                 if latitude is not None and longitude is not None:
                     try:
@@ -285,6 +291,9 @@ def home():
         prohibited=prohibited,
         local_time=local_time,
         gmt_offset=gmt_offset,
+        timezone_name=timezone_name,
+        latitude=latitude,
+        longitude=longitude,
         error=error,
         lang=lang,
         method=method,
