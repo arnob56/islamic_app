@@ -14,7 +14,7 @@ from fastapi import APIRouter, HTTPException, Query
 router = APIRouter(prefix="/api", tags=["Prayer Times"])
 ALADHAN_BASE_URL = "https://api.aladhan.com/v1"
 REQUEST_TIMEOUT = (3.05, 8)
-_CACHE_TTL_SECONDS = 300
+CACHE_TTL_SECONDS = 300
 _cache = {}
 _cache_lock = Lock()
 _CLOCK_RE = re.compile(r"^(\d{1,2}):(\d{2})(?:\s*(AM|PM))?", re.IGNORECASE)
