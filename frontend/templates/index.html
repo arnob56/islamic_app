@@ -252,28 +252,30 @@
         .info-card h3 { margin: 0 0 10px; font-size: 1rem; display: flex; align-items: center; gap: 8px; }
         .qibla-wrap { display: flex; align-items: center; gap: 16px; }
         .compass {
-            width: 68px;
-            height: 68px;
+            width: 82px;
+            height: 82px;
             border-radius: 50%;
-            border: 2px solid #d5e4da;
-            background: #f5faf7;
+            border: 2px solid #cbe0d3;
+            background: radial-gradient(circle, #ffffff 45%, #eef7f1 100%);
             position: relative;
             flex: none;
             display: grid;
             place-items: center;
         }
-        .compass-n {
+        .compass-dir {
             position: absolute;
-            top: 3px;
-            font-size: 0.65rem;
+            font-size: 0.62rem;
             font-weight: 700;
             color: var(--muted);
+            line-height: 1;
         }
-        .compass-needle {
-            width: 4px;
-            height: 40px;
-            background: linear-gradient(to bottom, var(--green) 50%, #d4af5a 50%);
-            border-radius: 4px;
+        .compass-n { top: 4px; left: 50%; transform: translateX(-50%); color: #a33434; }
+        .compass-s { bottom: 4px; left: 50%; transform: translateX(-50%); }
+        .compass-e { right: 5px; top: 50%; transform: translateY(-50%); }
+        .compass-w { left: 5px; top: 50%; transform: translateY(-50%); }
+        .compass-svg {
+            width: 54px;
+            height: 54px;
             transform-origin: center;
         }
         .qibla-deg { font-size: 1.4rem; font-weight: 700; color: var(--green-dark); }
@@ -656,15 +658,26 @@
 
         <div class="details-grid">
             {% if qibla_direction is not none %}
+            {% set deg = qibla_direction|float %}
+            {% set dirs_en = ['North', 'North-East', 'East', 'South-East', 'South', 'South-West', 'West', 'North-West'] %}
+            {% set dirs_bn = ['উত্তর', 'উত্তর-পূর্ব', 'পূর্ব', 'দক্ষিণ-পূর্ব', 'দক্ষিণ', 'দক্ষিণ-পশ্চিম', 'পশ্চিম', 'উত্তর-পশ্চিম'] %}
+            {% set dir_idx = (((deg + 22.5) // 45) % 8)|int %}
             <article class="info-card">
                 <h3>🧭 {{ t.qibla }}</h3>
                 <div class="qibla-wrap">
                     <div class="compass" aria-hidden="true">
-                        <span class="compass-n">N</span>
-                        <div class="compass-needle" style="transform: rotate({{ '%.1f'|format(qibla_direction|float) }}deg);"></div>
+                        <span class="compass-dir compass-n">{{ 'উ' if lang == 'bn' else 'N' }}</span>
+                        <span class="compass-dir compass-e">{{ 'পূ' if lang == 'bn' else 'E' }}</span>
+                        <span class="compass-dir compass-s">{{ 'দ' if lang == 'bn' else 'S' }}</span>
+                        <span class="compass-dir compass-w">{{ 'প' if lang == 'bn' else 'W' }}</span>
+                        <svg class="compass-svg" viewBox="0 0 64 64" style="transform: rotate({{ '%.1f'|format(deg) }}deg);">
+                            <polygon points="32,6 39,32 32,27 25,32" fill="#1e6b4e"/>
+                            <polygon points="32,58 37,32 32,37 27,32" fill="#d4af5a"/>
+                            <circle cx="32" cy="32" r="3.5" fill="#144a35"/>
+                        </svg>
                     </div>
                     <div>
-                        <div class="qibla-deg">{{ '%.1f'|format(qibla_direction|float) }}°</div>
+                        <div class="qibla-deg">{{ '%.1f'|format(deg) }}° ({{ dirs_bn[dir_idx] if lang == 'bn' else dirs_en[dir_idx] }})</div>
                         <div class="note">{{ t.north }}</div>
                     </div>
                 </div>

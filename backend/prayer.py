@@ -2,6 +2,7 @@
 
 from copy import deepcopy
 from datetime import datetime, timedelta
+import math
 import re
 from threading import Lock
 from time import monotonic, sleep
@@ -13,10 +14,55 @@ from fastapi import APIRouter, HTTPException, Query
 router = APIRouter(prefix="/api", tags=["Prayer Times"])
 ALADHAN_BASE_URL = "https://api.aladhan.com/v1"
 REQUEST_TIMEOUT = (3.05, 8)
-CACHE_TTL_SECONDS = 300
+_CACHE_TTL_SECONDS = 300
 _cache = {}
 _cache_lock = Lock()
 _CLOCK_RE = re.compile(r"^(\d{1,2}):(\d{2})(?:\s*(AM|PM))?", re.IGNORECASE)
+_KAABA_LAT = math.radians(21.422487)
+_KAABA_LON = math.radians(39.826206)
+
+
+def _calculate_qibla(latitude, longitude):
+    """Calculate clockwise bearing from true north to the Kaaba in Makkah."""
+    phi1 = math.radians(latitude)
+    d_lon = _KAABA_LON - math.radians(longitude)
+    y = math.sin(d_lon) * math.cos(_KAABA_LAT)
+    x = math.cos(phi1) * math.sin(_KAABA_LAT) - math.sin(phi1) * math.cos(_KAABA_LAT) * math.cos(d_lon)
+    return round((math.degrees(math.atan2(y, x)) + 360) % 360, 2)
+
+
+def _geocode_city(city, country):
+    """Resolve real (lat, lon) via Open-Meteo geocoding so Qibla and timings never use Aladhan's dummy 8.8888,7.7777."""
+    key = ("geo", city.casefold(), country.casefold())
+    now = monotonic()
+    with _cache_lock:
+        cached = _cache.get(key)
+        if cached and now - cached[0] < 86400:
+            return cached[1]
+    try:
+        resp = requests.get(
+            "https://geocoding-api.open-meteo.com/v1/search",
+            params={"name": city, "count": 10, "language": "en", "format": "json"},
+            timeout=(2.5, 5),
+        )
+        resp.raise_for_status()
+        results = resp.json().get("results") or []
+        country_cf = country.casefold()
+        match = next(
+            (r for r in results if (r.get("country") or "").casefold() == country_cf),
+            None,
+        ) or next(
+            (r for r in results if country_cf in (r.get("country") or "").casefold()),
+            None,
+        )
+        if match and match.get("latitude") is not None and match.get("longitude") is not None:
+            coords = (float(match["latitude"]), float(match["longitude"]))
+            with _cache_lock:
+                _cache[key] = (now, coords)
+            return coords
+    except requests.RequestException:
+        pass
+    return None
 
 
 def _get_aladhan(path, params=None):
@@ -43,6 +89,9 @@ def _get_aladhan(path, params=None):
 
 
 def _timings_for(city, country, method, school=0):
+    coords = _geocode_city(city, country)
+    if coords is not None:
+        return _timings_for_coordinates(coords[0], coords[1], method, school)
     key = ("city", city.casefold(), country.casefold(), method, school)
     now = monotonic()
     with _cache_lock:
@@ -213,4 +262,12 @@ def get_prayer_times_by_coordinates(latitude: float = Query(..., ge=-90, le=90),
 @router.get("/qibla")
 def get_qibla(latitude: float = Query(..., ge=-90, le=90),
                longitude: float = Query(..., ge=-180, le=180)):
-    return _get_aladhan(f"qibla/{latitude}/{longitude}")
+    return {
+        "code": 200,
+        "status": "OK",
+        "data": {
+            "latitude": latitude,
+            "longitude": longitude,
+            "direction": _calculate_qibla(latitude, longitude),
+        },
+    }
