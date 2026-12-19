@@ -134,6 +134,7 @@ def ramadan_calendar(
     country: str = Query(..., min_length=1, max_length=100),
     hijri_year: int = Query(..., ge=1400, le=1600),
     method: int = Query(2, ge=0, le=23),
+    school: int = Query(0, ge=0, le=1),
 ):
     """Download a designed Ramadan calendar PDF with 12-hour prayer times."""
     city, country = city.strip(), country.strip()
@@ -142,7 +143,7 @@ def ramadan_calendar(
 
     payload = _get_aladhan(
         f"hijriCalendarByCity/{hijri_year}/9",
-        params={"city": city, "country": country, "method": method},
+        params={"city": city, "country": country, "method": method, "school": school},
     )
     days = payload.get("data") or []
     if not isinstance(days, list) or not days:

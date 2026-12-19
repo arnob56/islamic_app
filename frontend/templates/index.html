@@ -3,53 +3,807 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#fbfaf6">
+    <meta name="theme-color" content="#1d5b43">
     <title>{% if city %}{{ city }} · {% endif %}{{ t.default_title }} | Islamic Companion</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Hind+Siliguri:wght@400;500;600;700&family=Tiro+Bangla:ital@0;1&display=swap" rel="stylesheet">
     <style>
-        :root{color-scheme:light;--ink:#20352c;--muted:#75847b;--green:#247657;--paper:#fbfaf6;--card:#fff;--line:#e8e9df;--shadow:0 12px 35px rgba(37,71,55,.07)}
-        *{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font-family:'DM Sans','Hind Siliguri',sans-serif;min-height:100vh;padding:24px 18px 40px}.bn{font-family:'Hind Siliguri','DM Sans',sans-serif}.page{max-width:980px;margin:auto}.topbar{display:flex;justify-content:flex-end}.lang{background:#fff;border:1px solid var(--line);border-radius:12px;padding:9px 12px;color:var(--ink);font:inherit}.hero{text-align:center;padding:25px 0 24px}.eyebrow{color:var(--green);font-size:.82rem;font-weight:700;letter-spacing:.13em;text-transform:uppercase;margin:0 0 9px}.hero h1{font-size:clamp(2rem,6vw,3.7rem);line-height:1.13;margin:0;letter-spacing:-.045em}.hero h1 span{color:var(--green)}.intro{color:var(--muted);margin:12px 0 0}.panel,.highlight,.prayer-card,.quote,.ramadan{background:var(--card);border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow)}.panel{padding:22px clamp(17px,4vw,30px)}.form-heading{font-size:1rem;margin:0 0 14px}.location-form{display:grid;grid-template-columns:1fr 1fr auto;align-items:end;gap:12px}.field label{display:block;color:var(--muted);font-size:.83rem;margin-bottom:6px}.field input{width:100%;border:1px solid var(--line);border-radius:12px;padding:12px;font:inherit;color:var(--ink);background:#fff}.button{border:0;border-radius:12px;background:var(--green);color:white;padding:13px 18px;font:600 .94rem inherit;cursor:pointer;min-height:46px}.button:hover{background:#1d6146}.button:disabled{opacity:.65}.error{color:#a33434}.results{margin-top:24px}.section-heading{display:flex;justify-content:space-between;align-items:end;gap:12px;margin:0 0 13px}.section-heading h2{margin:0;font-size:1.45rem}.section-heading p{margin:0;color:var(--muted);font-size:.9rem}.highlights{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:11px;margin-bottom:15px}.highlight{padding:15px 16px;min-height:96px}.highlight-label{display:block;color:var(--muted);font-size:.81rem;margin-bottom:7px}.highlight-value{font-size:1.25rem;font-weight:700}.highlight.clock{background:#edf6f0;border-color:#dbece0}.clock-value{font-size:1.65rem;letter-spacing:.02em;font-variant-numeric:tabular-nums}.subline{display:block;color:var(--muted);font-size:.8rem;margin-top:3px}.prayer-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(138px,1fr));gap:12px}.prayer-card{padding:16px;transition:transform .18s,border-color .18s,box-shadow .18s}.prayer-card.current{border:2px solid #39a675;background:#f0f8f2;box-shadow:0 9px 26px rgba(39,125,83,.13);transform:translateY(-2px)}.prayer-head{display:flex;align-items:center;justify-content:space-between;gap:8px}.prayer-name{font-weight:600}.prayer-icon{width:36px;height:36px;flex:none}.prayer-time{display:block;font-size:1.4rem;font-weight:700;margin-top:10px;font-variant-numeric:tabular-nums}.active-tag{display:none;color:var(--green);font-size:.76rem;font-weight:700;margin-top:5px}.current .active-tag{display:block}.quote{margin-top:15px;padding:18px 22px;background:#fffdf8;border-color:#eee7d4;text-align:center}.quote p{margin:0}.quote .verse{font-size:1.3rem;line-height:1.8;color:#344a3c}.quote small{display:block;color:var(--muted);margin-top:7px}.ramadan{margin-top:15px;padding:17px 20px;display:flex;align-items:center;justify-content:space-between;gap:16px;background:#f0f6f1}.ramadan h3{margin:0 0 4px;font-size:1rem}.ramadan p{margin:0;color:var(--muted);font-size:.86rem}.download{display:inline-flex;align-items:center;gap:8px;text-decoration:none;background:#fff;border:1px solid #dce8df;border-radius:11px;color:var(--green);font-weight:700;padding:11px 14px;white-space:nowrap}.note,footer{color:var(--muted);font-size:.84rem;line-height:1.65}footer{text-align:center;margin:25px auto 0}.visually-hidden{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
-        @media(max-width:620px){body{padding:14px 12px 28px}.hero{padding:18px 0}.section-heading{align-items:start;flex-direction:column}.location-form{grid-template-columns:1fr!important}.button{width:100%}.ramadan{align-items:flex-start;flex-direction:column}.download{width:100%;justify-content:center}.highlights{grid-template-columns:repeat(2,minmax(0,1fr))}.prayer-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+        :root {
+            color-scheme: light;
+            --font-bn: 'SutonnyMJ', 'SutonnyOMJ', 'Tiro Bangla', 'Hind Siliguri', 'Noto Sans Bengali', sans-serif;
+            --font-en: 'DM Sans', 'SutonnyMJ', 'Hind Siliguri', sans-serif;
+            --ink: #1a2e25;
+            --muted: #64756c;
+            --green: #1e6b4e;
+            --green-dark: #144a35;
+            --gold: #d4af5a;
+            --paper: #f8f6ef;
+            --card: #ffffff;
+            --line: #e4e6da;
+            --shadow: 0 12px 32px rgba(24, 58, 43, 0.08);
+        }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            background:
+                radial-gradient(circle at top right, rgba(30, 107, 78, 0.07), transparent 45%),
+                radial-gradient(circle at top left, rgba(212, 175, 90, 0.08), transparent 40%),
+                var(--paper);
+            color: var(--ink);
+            font-family: var(--font-en);
+            min-height: 100vh;
+            padding: 20px 18px 92px;
+        }
+        body.bn, .bn {
+            font-family: var(--font-bn);
+        }
+        .page { max-width: 1020px; margin: auto; }
+        .topbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+        }
+        .brand {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: 700;
+            color: var(--green-dark);
+            font-size: 0.95rem;
+            letter-spacing: 0.01em;
+        }
+        .brand-mark {
+            width: 30px;
+            height: 30px;
+            border-radius: 10px;
+            background: linear-gradient(135deg, var(--green), var(--green-dark));
+            color: #f6e7be;
+            display: grid;
+            place-items: center;
+            font-size: 1rem;
+            box-shadow: 0 4px 12px rgba(30, 107, 78, 0.25);
+        }
+        .lang {
+            background: #fff;
+            border: 1px solid var(--line);
+            border-radius: 12px;
+            padding: 8px 12px;
+            color: var(--ink);
+            font: inherit;
+            cursor: pointer;
+        }
+        .hero { text-align: center; padding: 24px 0 22px; }
+        .eyebrow {
+            color: var(--green);
+            font-size: 0.85rem;
+            font-weight: 700;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            margin: 0 0 8px;
+        }
+        .hero h1 {
+            font-size: clamp(1.95rem, 5.5vw, 3.35rem);
+            line-height: 1.15;
+            margin: 0;
+            letter-spacing: -0.02em;
+        }
+        .hero h1 span { color: var(--green); }
+        .intro { color: var(--muted); margin: 10px auto 0; max-width: 620px; line-height: 1.6; }
+
+        .panel, .highlight, .prayer-card, .quote, .ramadan, .info-card {
+            background: var(--card);
+            border: 1px solid var(--line);
+            border-radius: 20px;
+            box-shadow: var(--shadow);
+        }
+        .panel { padding: 22px clamp(16px, 4vw, 28px); }
+        .panel-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 14px;
+        }
+        .form-heading { font-size: 1.05rem; margin: 0; }
+        .gps-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            border: 1px solid #cfe0d6;
+            background: #f1f8f4;
+            color: var(--green-dark);
+            border-radius: 10px;
+            padding: 7px 12px;
+            font: 600 0.85rem inherit;
+            cursor: pointer;
+            transition: background 0.15s;
+        }
+        .gps-btn:hover { background: #e3f1e9; }
+
+        .location-form {
+            display: grid;
+            grid-template-columns: 1.1fr 1.1fr 1fr 0.9fr auto;
+            align-items: end;
+            gap: 11px;
+        }
+        .field label {
+            display: block;
+            color: var(--muted);
+            font-size: 0.82rem;
+            margin-bottom: 5px;
+        }
+        .field input, .field select {
+            width: 100%;
+            border: 1px solid var(--line);
+            border-radius: 12px;
+            padding: 11px 12px;
+            font: inherit;
+            color: var(--ink);
+            background: #fff;
+        }
+        .button {
+            border: 0;
+            border-radius: 12px;
+            background: linear-gradient(135deg, var(--green), var(--green-dark));
+            color: #fff;
+            padding: 12px 18px;
+            font: 600 0.94rem inherit;
+            cursor: pointer;
+            min-height: 44px;
+            white-space: nowrap;
+        }
+        .button:hover { filter: brightness(1.06); }
+        .button:disabled { opacity: 0.65; cursor: wait; }
+
+        .quick-cities {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 14px;
+            padding-top: 12px;
+            border-top: 1px dashed var(--line);
+        }
+        .city-chip {
+            border: 1px solid var(--line);
+            background: #faf9f4;
+            color: var(--ink);
+            border-radius: 999px;
+            padding: 5px 12px;
+            font: 500 0.82rem inherit;
+            cursor: pointer;
+            text-decoration: none;
+            transition: all 0.15s;
+        }
+        .city-chip:hover {
+            border-color: var(--green);
+            background: #edf6f0;
+            color: var(--green-dark);
+        }
+        .error { color: #a33434; margin: 12px 0 0; font-weight: 500; }
+
+        .results { margin-top: 24px; }
+        .section-heading {
+            display: flex;
+            justify-content: space-between;
+            align-items: end;
+            gap: 12px;
+            margin: 0 0 14px;
+        }
+        .section-heading h2 { margin: 0; font-size: 1.45rem; }
+        .section-heading p { margin: 0; color: var(--muted); font-size: 0.92rem; }
+
+        .highlights {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+        .highlight { padding: 15px 16px; min-height: 98px; }
+        .highlight-label { display: block; color: var(--muted); font-size: 0.82rem; margin-bottom: 6px; }
+        .highlight-value { font-size: 1.25rem; font-weight: 700; }
+        .highlight.clock { background: linear-gradient(145deg, #edf7f1, #f7fbf8); border-color: #d3e8da; }
+        .clock-value { font-size: 1.55rem; letter-spacing: 0.01em; font-variant-numeric: tabular-nums; }
+        .subline { display: block; color: var(--muted); font-size: 0.8rem; margin-top: 4px; }
+
+        .prayer-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(142px, 1fr));
+            gap: 12px;
+        }
+        .prayer-card {
+            padding: 16px;
+            transition: transform 0.18s, border-color 0.18s, box-shadow 0.18s;
+        }
+        .prayer-card.current {
+            border: 2px solid #2c9466;
+            background: #eef8f2;
+            box-shadow: 0 9px 26px rgba(30, 107, 78, 0.14);
+            transform: translateY(-2px);
+        }
+        .prayer-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+        .prayer-name { font-weight: 700; font-size: 1rem; }
+        .prayer-icon { font-size: 1.65rem; line-height: 1; }
+        .prayer-time {
+            display: block;
+            font-size: 1.38rem;
+            font-weight: 700;
+            margin-top: 10px;
+            font-variant-numeric: tabular-nums;
+        }
+        .active-tag {
+            display: none;
+            color: var(--green);
+            font-size: 0.78rem;
+            font-weight: 700;
+            margin-top: 5px;
+        }
+        .current .active-tag { display: block; }
+
+        .details-grid {
+            display: grid;
+            grid-template-columns: 1fr 1.35fr;
+            gap: 14px;
+            margin-top: 16px;
+        }
+        .info-card { padding: 18px 20px; }
+        .info-card h3 { margin: 0 0 10px; font-size: 1rem; display: flex; align-items: center; gap: 8px; }
+        .qibla-wrap { display: flex; align-items: center; gap: 16px; }
+        .compass {
+            width: 68px;
+            height: 68px;
+            border-radius: 50%;
+            border: 2px solid #d5e4da;
+            background: #f5faf7;
+            position: relative;
+            flex: none;
+            display: grid;
+            place-items: center;
+        }
+        .compass-n {
+            position: absolute;
+            top: 3px;
+            font-size: 0.65rem;
+            font-weight: 700;
+            color: var(--muted);
+        }
+        .compass-needle {
+            width: 4px;
+            height: 40px;
+            background: linear-gradient(to bottom, var(--green) 50%, #d4af5a 50%);
+            border-radius: 4px;
+            transform-origin: center;
+        }
+        .qibla-deg { font-size: 1.4rem; font-weight: 700; color: var(--green-dark); }
+        .prohibited-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+        .prohibited-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 12px;
+            border-radius: 10px;
+            background: #fbf8f1;
+            border: 1px solid #efe7d5;
+            font-size: 0.88rem;
+        }
+        .prohibited-item.is-active {
+            background: #fff2f0;
+            border-color: #f3c1ba;
+            color: #962b22;
+            font-weight: 600;
+        }
+
+        .quote {
+            margin-top: 15px;
+            padding: 18px 22px;
+            background: #fffdf8;
+            border-color: #ece4cf;
+            text-align: center;
+        }
+        .quote p { margin: 0; }
+        .quote .verse {
+            font-family: var(--font-bn);
+            font-size: 1.32rem;
+            line-height: 1.8;
+            color: #2c4336;
+        }
+        .quote small { display: block; color: var(--muted); margin-top: 7px; }
+
+        .ramadan {
+            margin-top: 15px;
+            padding: 17px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            background: #f0f6f1;
+        }
+        .ramadan h3 { margin: 0 0 4px; font-size: 1rem; }
+        .ramadan p { margin: 0; color: var(--muted); font-size: 0.88rem; }
+        .download {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            text-decoration: none;
+            background: #fff;
+            border: 1px solid #d5e3d9;
+            border-radius: 11px;
+            color: var(--green-dark);
+            font-weight: 700;
+            padding: 11px 15px;
+            white-space: nowrap;
+        }
+        .download:hover { background: #f8fcf9; }
+
+        .note, footer { color: var(--muted); font-size: 0.84rem; line-height: 1.65; }
+        footer { text-align: center; margin: 26px auto 0; }
+        .visually-hidden {
+            position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+            overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+        }
+
+        /* Fixed Bottom Right-to-Left Islamic Ticker */
+        .ticker-bar {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            z-index: 60;
+            height: 50px;
+            background: linear-gradient(90deg, #103828, #194d38, #103828);
+            border-top: 2px solid var(--gold);
+            color: #f9f6ec;
+            display: flex;
+            align-items: center;
+            box-shadow: 0 -6px 24px rgba(10, 32, 23, 0.22);
+            font-family: var(--font-bn);
+        }
+        .ticker-badge {
+            flex: none;
+            height: 100%;
+            background: #0c2b1e;
+            border-right: 1px solid rgba(212, 175, 90, 0.45);
+            padding: 0 14px;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: 700;
+            font-size: 0.9rem;
+            color: #f3d78c;
+            white-space: nowrap;
+        }
+        .ticker-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #f3d78c;
+            box-shadow: 0 0 8px #f3d78c;
+            animation: pulse 1.8s infinite;
+        }
+        @keyframes pulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.55; transform: scale(0.85); }
+        }
+        .ticker-viewport {
+            flex: 1;
+            overflow: hidden;
+            position: relative;
+            height: 100%;
+            display: flex;
+            align-items: center;
+        }
+        .ticker-track {
+            display: flex;
+            width: max-content;
+            will-change: transform;
+            animation: ticker-rtl 95s linear infinite;
+        }
+        .ticker-bar:hover .ticker-track,
+        .ticker-bar:focus-within .ticker-track {
+            animation-play-state: paused;
+        }
+        @keyframes ticker-rtl {
+            0% { transform: translateX(0); }
+            100% { transform: translateX(-50%); }
+        }
+        .ticker-group {
+            display: flex;
+            align-items: center;
+            white-space: nowrap;
+        }
+        .ticker-item {
+            display: inline-flex;
+            align-items: center;
+            gap: 9px;
+            padding: 0 26px;
+            font-size: 0.96rem;
+            line-height: 1;
+        }
+        .ticker-cat {
+            background: rgba(212, 175, 90, 0.2);
+            border: 1px solid rgba(212, 175, 90, 0.55);
+            color: #f8e2a5;
+            border-radius: 999px;
+            padding: 3px 10px;
+            font-size: 0.78rem;
+            font-weight: 700;
+        }
+        .ticker-sep {
+            color: var(--gold);
+            opacity: 0.75;
+            font-size: 0.85rem;
+        }
+
+        @media (max-width: 860px) {
+            .location-form { grid-template-columns: 1fr 1fr; }
+            .location-form .button { grid-column: 1 / -1; }
+            .details-grid { grid-template-columns: 1fr; }
+        }
+        @media (max-width: 620px) {
+            body { padding: 14px 12px 84px; }
+            .hero { padding: 16px 0; }
+            .section-heading { align-items: start; flex-direction: column; }
+            .location-form { grid-template-columns: 1fr !important; }
+            .button { width: 100%; }
+            .ramadan { align-items: flex-start; flex-direction: column; }
+            .download { width: 100%; justify-content: center; }
+            .highlights { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .prayer-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .ticker-badge span.badge-text { display: none; }
+        }
     </style>
 </head>
 <body class="{{ 'bn' if lang == 'bn' else '' }}">
 <main class="page">
-    <nav class="topbar" aria-label="Language selection"><form method="GET"><label class="visually-hidden" for="lang">{{ t.language }}</label><select class="lang" id="lang" name="lang" onchange="this.form.submit()"><option value="en" {{ 'selected' if lang == 'en' }}>English</option><option value="bn" {{ 'selected' if lang == 'bn' }}>বাংলা</option></select></form></nav>
-    <header class="hero"><p class="eyebrow">{{ t.eyebrow }}</p><h1>{% if city %}Prayer times for <span>{{ city }}</span>{% else %}{{ t.default_title }}<br><span>{{ t.wherever }}</span>{% endif %}</h1><p class="intro">{{ t.intro }}</p></header>
-    <section class="panel" aria-labelledby="search-heading"><h2 class="form-heading" id="search-heading">{{ t.location }}</h2>
-        <form method="POST" id="location-form" class="location-form"><input type="hidden" name="lang" value="{{ lang }}"><div class="field"><label for="city">{{ t.city }}</label><input id="city" name="city" placeholder="e.g. Dhaka" autocomplete="address-level2" maxlength="100" value="{{ city }}" required></div><div class="field"><label for="country">{{ t.country }}</label><input id="country" name="country" placeholder="e.g. Bangladesh" autocomplete="country-name" maxlength="100" value="{{ country }}" required></div><button class="button" type="submit"><span class="button-label">{{ t.submit }}</span></button></form>{% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}</section>
+    <nav class="topbar" aria-label="Top navigation">
+        <div class="brand">
+            <span class="brand-mark" aria-hidden="true">☪</span>
+            <span>Islamic Companion</span>
+        </div>
+        <form method="GET" aria-label="Language selection">
+            {% if city %}<input type="hidden" name="city" value="{{ city }}">{% endif %}
+            {% if country %}<input type="hidden" name="country" value="{{ country }}">{% endif %}
+            <input type="hidden" name="method" value="{{ method }}">
+            <input type="hidden" name="school" value="{{ school }}">
+            <label class="visually-hidden" for="lang">{{ t.language }}</label>
+            <select class="lang" id="lang" name="lang" onchange="this.form.submit()">
+                <option value="bn" {{ 'selected' if lang == 'bn' }}>বাংলা (SutonnyMJ)</option>
+                <option value="en" {{ 'selected' if lang == 'en' }}>English</option>
+            </select>
+        </form>
+    </nav>
+
+    <header class="hero">
+        <p class="eyebrow">{{ t.eyebrow }}</p>
+        <h1>
+            {% if city %}
+                {{ 'আজকের নামাজের সময় — ' if lang == 'bn' else 'Prayer times for ' }}<span>{{ city }}</span>
+            {% else %}
+                {{ t.default_title }}<br><span>{{ t.wherever }}</span>
+            {% endif %}
+        </h1>
+        <p class="intro">{{ t.intro }}</p>
+    </header>
+
+    <section class="panel" aria-labelledby="search-heading">
+        <div class="panel-head">
+            <h2 class="form-heading" id="search-heading">{{ t.location }}</h2>
+            <button type="button" class="gps-btn" id="gps-btn">📍 {{ t.use_gps }}</button>
+        </div>
+
+        <form method="POST" id="location-form" class="location-form">
+            <input type="hidden" name="lang" value="{{ lang }}">
+            <div class="field">
+                <label for="city">{{ t.city }}</label>
+                <input id="city" name="city" placeholder="e.g. Dhaka" autocomplete="address-level2" maxlength="100" value="{{ city }}" required>
+            </div>
+            <div class="field">
+                <label for="country">{{ t.country }}</label>
+                <input id="country" name="country" placeholder="e.g. Bangladesh" autocomplete="country-name" maxlength="100" value="{{ country }}" required>
+            </div>
+            <div class="field">
+                <label for="method">{{ t.method }}</label>
+                <select id="method" name="method">
+                    {% for m_id, m_en, m_bn in methods %}
+                    <option value="{{ m_id }}" {{ 'selected' if method == m_id }}>{{ m_bn if lang == 'bn' else m_en }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="field">
+                <label for="school">{{ t.school }}</label>
+                <select id="school" name="school">
+                    <option value="1" {{ 'selected' if school == 1 }}>{{ t.hanafi }}</option>
+                    <option value="0" {{ 'selected' if school == 0 }}>{{ t.shafi }}</option>
+                </select>
+            </div>
+            <button class="button" type="submit"><span class="button-label">{{ t.submit }}</span></button>
+        </form>
+
+        <div class="quick-cities" aria-label="Popular cities">
+            {% set quick = [('Dhaka','Bangladesh','ঢাকা'), ('Chattogram','Bangladesh','চট্টগ্রাম'), ('Sylhet','Bangladesh','সিলেট'), ('Rajshahi','Bangladesh','রাজশাহী'), ('Makkah','Saudi Arabia','মক্কা'), ('Madinah','Saudi Arabia','মদিনা'), ('London','United Kingdom','লন্ডন')] %}
+            {% for q_city, q_country, q_bn in quick %}
+            <a class="city-chip" href="/?city={{ q_city|urlencode }}&amp;country={{ q_country|urlencode }}&amp;lang={{ lang }}&amp;method={{ method }}&amp;school={{ school }}">{{ q_bn if lang == 'bn' else q_city }}</a>
+            {% endfor %}
+        </div>
+
+        {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+    </section>
+
     {% if prayers %}
     <section class="results" aria-live="polite">
-        <div class="section-heading"><h2>{{ t.timings }}</h2><p>{{ t.peace }}{% if hijri_date %} · {{ hijri_date.day }} {{ hijri_date.month.en }} {{ hijri_date.year }} AH{% endif %}</p></div>
-        <div class="highlights"><article class="highlight clock"><span class="highlight-label">{{ t.local_time }}</span><strong class="highlight-value clock-value" id="live-clock">{{ local_time or '--:--' }}</strong><small class="subline" id="live-date">{{ city }}{% if gmt_offset %} · {{ gmt_offset }}{% endif %}</small></article>
-            <article class="highlight"><span class="highlight-label">{{ t.current }}</span><strong class="highlight-value" id="current-prayer">{% if current_prayer %}{{ t[prayer_labels.get(current_prayer.name, 'current')] }}{% else %}{{ t.no_current }}{% endif %}</strong><small class="subline" id="salat-start">{% if current_prayer %}{{ t.active }}{% endif %}</small></article>
-            <article class="highlight"><span class="highlight-label">{{ t.next }}</span><strong class="highlight-value" id="next-prayer">{% if next_prayer %}{{ t[prayer_labels.get(next_prayer.name, 'next')] }}{% else %}—{% endif %}</strong><small class="subline" id="countdown">{% if next_prayer %}{{ next_prayer.time }}{% endif %}</small></article>
-            <article class="highlight"><span class="highlight-label">🌤️ {{ 'তাপমাত্রা' if lang == 'bn' else 'Temperature' }}</span><strong class="highlight-value" id="temperature">—</strong><small class="subline" id="weather-place">{{ city }}</small></article>
+        <div class="section-heading">
+            <h2>{{ t.timings }}</h2>
+            <p>{{ t.peace }}{% if hijri_date %} · {{ hijri_date.day }} {{ hijri_date.month.en }} {{ hijri_date.year }} AH{% endif %}</p>
         </div>
+
+        <div class="highlights">
+            <article class="highlight clock">
+                <span class="highlight-label">{{ t.local_time }}</span>
+                <strong class="highlight-value clock-value" id="live-clock">{{ local_time or '--:--' }}</strong>
+                <small class="subline" id="live-date">{{ city }}{% if gmt_offset %} · {{ gmt_offset }}{% endif %}</small>
+            </article>
+            <article class="highlight">
+                <span class="highlight-label">{{ t.current }}</span>
+                <strong class="highlight-value" id="current-prayer">{% if current_prayer %}{{ t[prayer_labels.get(current_prayer.name, 'current')] }}{% else %}{{ t.no_current }}{% endif %}</strong>
+                <small class="subline" id="salat-start">{% if current_prayer %}{{ t.active }}{% endif %}</small>
+            </article>
+            <article class="highlight">
+                <span class="highlight-label">{{ t.next }}</span>
+                <strong class="highlight-value" id="next-prayer">{% if next_prayer %}{{ t[prayer_labels.get(next_prayer.name, 'next')] }}{% else %}—{% endif %}</strong>
+                <small class="subline" id="countdown">{% if next_prayer %}{{ next_prayer.time }}{% endif %}</small>
+            </article>
+            <article class="highlight">
+                <span class="highlight-label">🌤️ {{ 'তাপমাত্রা' if lang == 'bn' else 'Temperature' }}</span>
+                <strong class="highlight-value" id="temperature">—</strong>
+                <small class="subline" id="weather-place">{{ city }}</small>
+            </article>
+        </div>
+
         <div class="prayer-grid" id="prayer-grid">
             {% set colors = {'Fajr':'#6576d8','Sunrise':'#f0a340','Dhuhr':'#e5a528','Asr':'#e27b48','Maghrib':'#e16e61','Isha':'#8666c5'} %}
             {% set symbols = {'Fajr':'☀️','Sunrise':'🌅','Dhuhr':'🌞','Asr':'🌤️','Maghrib':'🌇','Isha':'🌙'} %}
-            {% for p, time_value in prayers.items() if p in prayer_labels %}<article class="prayer-card" data-prayer="{{ p }}"><div class="prayer-head"><span class="prayer-name">{{ t[prayer_labels[p]] }}</span><span class="prayer-icon" aria-hidden="true" style="font-size:1.8rem;color:{{ colors[p] }}">{{ symbols[p] }}</span></div><time class="prayer-time" data-time="{{ time_value }}">{{ time_value }}</time><small class="active-tag">{{ t.active }}</small></article>{% endfor %}
+            {% for p, time_value in prayers.items() if p in prayer_labels %}
+            <article class="prayer-card" data-prayer="{{ p }}">
+                <div class="prayer-head">
+                    <span class="prayer-name">{{ t[prayer_labels[p]] }}</span>
+                    <span class="prayer-icon" aria-hidden="true" style="color:{{ colors[p] }}">{{ symbols[p] }}</span>
+                </div>
+                <time class="prayer-time" data-time="{{ time_value }}">{{ time_value }}</time>
+                <small class="active-tag">{{ t.active }}</small>
+            </article>
+            {% endfor %}
         </div>
-        {% if qibla_direction is not none %}<p class="note">{{ t.qibla }}: {{ '%.1f'|format(qibla_direction|float) }}° {{ t.north }}</p>{% endif %}
-        <aside class="quote" aria-label="Daily Quran verse"><p class="verse" lang="bn">নিশ্চয়ই, আল্লাহর স্মরণেই অন্তরসমূহ প্রশান্তি লাভ করে।</p><small>— সূরা আর-রা‘দ, ১৩:২৮</small></aside>
-        {% if hijri_date %}<aside class="ramadan"><div><h3>🌙 {{ 'রমজান ক্যালেন্ডার' if lang == 'bn' else 'Ramadan calendar' }}</h3><p>{{ 'সেহরি ও ইফতারের সময়সহ সুন্দর PDF ক্যালেন্ডার ডাউনলোড করুন।' if lang == 'bn' else 'Download a designed PDF calendar with daily Sehri and Iftar times.' }}</p></div><a class="download" href="{{ config.API_BASE_URL.rstrip('/') }}/ramadan-calendar?city={{ city|urlencode }}&amp;country={{ country|urlencode }}&amp;hijri_year={{ hijri_date.year }}" download>⬇ {{ 'PDF ক্যালেন্ডার ডাউনলোড' if lang == 'bn' else 'Download PDF calendar' }}</a></aside>{% endif %}
+
+        <div class="details-grid">
+            {% if qibla_direction is not none %}
+            <article class="info-card">
+                <h3>🧭 {{ t.qibla }}</h3>
+                <div class="qibla-wrap">
+                    <div class="compass" aria-hidden="true">
+                        <span class="compass-n">N</span>
+                        <div class="compass-needle" style="transform: rotate({{ '%.1f'|format(qibla_direction|float) }}deg);"></div>
+                    </div>
+                    <div>
+                        <div class="qibla-deg">{{ '%.1f'|format(qibla_direction|float) }}°</div>
+                        <div class="note">{{ t.north }}</div>
+                    </div>
+                </div>
+            </article>
+            {% endif %}
+
+            {% if prohibited %}
+            <article class="info-card">
+                <h3>⛔ {{ t.prohibited }}</h3>
+                <ul class="prohibited-list">
+                    {% for item in prohibited %}
+                    <li class="prohibited-item {{ 'is-active' if item.active }}">
+                        <span>
+                            {% if lang == 'bn' %}
+                                {% if 'Sunrise' in item.name %}{{ t.sunrise }}
+                                {% elif 'Zawal' in item.name %}{{ t.zawal }}
+                                {% elif 'Sunset' in item.name %}{{ t.sunset }}
+                                {% else %}{{ item.name }}{% endif %}
+                            {% else %}
+                                {{ item.name }}
+                            {% endif %}
+                        </span>
+                        <span>{{ item.start }} – {{ item.end }}</span>
+                    </li>
+                    {% endfor %}
+                </ul>
+                <p class="note" style="margin:8px 0 0">{{ t.prohibited_note }}</p>
+            </article>
+            {% endif %}
+        </div>
+
+        <aside class="quote" aria-label="Daily Quran verse">
+            <p class="verse" lang="bn">নিশ্চয়ই, আল্লাহর স্মরণেই অন্তরসমূহ প্রশান্তি লাভ করে।</p>
+            <small>— সূরা আর-রা‘দ, ১৩:২৮</small>
+        </aside>
+
+        {% if hijri_date and ',' not in city %}
+        <aside class="ramadan">
+            <div>
+                <h3>🌙 {{ 'রমজান ক্যালেন্ডার' if lang == 'bn' else 'Ramadan calendar' }}</h3>
+                <p>{{ 'সেহরি ও ইফতারের সময়সহ সুন্দর PDF ক্যালেন্ডার ডাউনলোড করুন।' if lang == 'bn' else 'Download a designed PDF calendar with daily Sehri and Iftar times.' }}</p>
+            </div>
+            <a class="download" href="{{ config.API_BASE_URL.rstrip('/') }}/ramadan-calendar?city={{ city|urlencode }}&amp;country={{ country|urlencode }}&amp;hijri_year={{ hijri_date.year }}&amp;method={{ method }}&amp;school={{ school }}" download>
+                ⬇ {{ 'PDF ক্যালেন্ডার ডাউনলোড' if lang == 'bn' else 'Download PDF calendar' }}
+            </a>
+        </aside>
+        {% endif %}
     </section>
     {% endif %}
-    <footer><p>{{ t.service }} <strong>{{ t.verify }}</strong></p><p>{{ t.qibla_note }}</p><p>Weather data: Open-Meteo</p></footer>
+
+    <footer>
+        <p>{{ t.service }} <strong>{{ t.verify }}</strong></p>
+        <p>{{ t.qibla_note }} · Weather data: Open-Meteo</p>
+    </footer>
 </main>
+
+<!-- Bottom Right-to-Left Scrolling Islamic Knowledge Ticker -->
+<aside class="ticker-bar" aria-label="{{ t.ticker_title }}">
+    <div class="ticker-badge">
+        <span class="ticker-dot" aria-hidden="true"></span>
+        <span class="badge-text">{{ t.ticker_title }}</span>
+    </div>
+    <div class="ticker-viewport">
+        <div class="ticker-track">
+            {% for _ in range(2) %}
+            <div class="ticker-group">
+                {% for item in ticker_items %}
+                <span class="ticker-item">
+                    <span class="ticker-cat">{{ item.label_bn if lang == 'bn' else item.label_en }}</span>
+                    <span>{{ item.text_bn if lang == 'bn' else item.text_en }}</span>
+                    <span class="ticker-sep" aria-hidden="true">✦</span>
+                </span>
+                {% endfor %}
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</aside>
+
 <script>
 (() => {
-    const form=document.getElementById('location-form');if(form)form.addEventListener('submit',()=>{const button=form.querySelector('button');button.disabled=true;button.querySelector('.button-label').textContent={{ t.loading|tojson }};});
-    const grid=document.getElementById('prayer-grid');if(!grid)return;
-    const city={{ city|tojson }},country={{ country|tojson }},language={{ lang|tojson }};let zone=Intl.DateTimeFormat().resolvedOptions().timeZone;const bn=language==='bn';
-    const labels={Fajr:bn?'ফজর':'Fajr',Dhuhr:bn?'যোহর':'Dhuhr',Asr:bn?'আসর':'Asr',Maghrib:bn?'মাগরিব':'Maghrib',Isha:bn?'ইশা':'Isha'};
-    function clockMinutes(raw){const m=String(raw).match(/(\d{1,2}):(\d{2})\s*(AM|PM)?/i);if(!m)return null;let h=+m[1],min=+m[2];if(m[3])h=h%12+(m[3].toUpperCase()==='PM'?12:0);return h*60+min}
-    const schedule={};grid.querySelectorAll('.prayer-card').forEach(card=>schedule[card.dataset.prayer]=clockMinutes(card.querySelector('[data-time]').textContent));
-    function refresh(){const now=new Date();let parts={h:0,m:0,s:0};try{const p=new Intl.DateTimeFormat('en-GB',{timeZone:zone,hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).formatToParts(now);const val=k=>p.find(x=>x.type===k)?.value;parts={h:+val('hour'),m:+val('minute'),s:+val('second')}}catch(e){}const mins=parts.h*60+parts.m;document.getElementById('live-clock').textContent=new Intl.DateTimeFormat(bn?'bn-BD':'en-US',{timeZone:zone,hour:'numeric',minute:'2-digit',second:'2-digit',hour12:true}).format(now);document.getElementById('live-date').textContent=new Intl.DateTimeFormat(bn?'bn-BD':'en-US',{timeZone:zone,weekday:'long',day:'numeric',month:'long'}).format(now)+' · '+city;let active=null;const intervals=[['Fajr',schedule.Fajr,schedule.Sunrise],['Dhuhr',schedule.Dhuhr,schedule.Asr],['Asr',schedule.Asr,schedule.Maghrib],['Maghrib',schedule.Maghrib,schedule.Isha],['Isha',schedule.Isha,(schedule.Fajr??0)+1440]];for(const [name,start,end] of intervals){const current=name==='Isha'&&mins<schedule.Fajr?mins+1440:mins;if(start!=null&&end!=null&&current>=start&&current<end){active=name;break}}grid.querySelectorAll('.prayer-card').forEach(card=>card.classList.toggle('current',card.dataset.prayer===active));document.getElementById('current-prayer').textContent=active?labels[active]:(bn?'এখন কোনো নামাজের ওয়াক্ত নয়':'Between prayer times');document.getElementById('salat-start').textContent=active?(bn?'ওয়াক্ত শুরু হয়েছে':'Salat time is in'):'';const upcoming=['Fajr','Dhuhr','Asr','Maghrib','Isha'].map(name=>({name,at:schedule[name]})).filter(x=>x.at!=null&&x.at>mins).sort((a,b)=>a.at-b.at);if(!upcoming.length&&schedule.Fajr!=null)upcoming.push({name:'Fajr',at:schedule.Fajr+1440});const next=upcoming[0];document.getElementById('next-prayer').textContent=next?labels[next.name]:'—';if(next){const left=next.at-mins;document.getElementById('countdown').textContent=(bn?'আরও ':'In ')+Math.floor(left/60)+'h '+String(left%60).padStart(2,'0')+'m';}}
-    refresh();setInterval(refresh,1000);const query=encodeURIComponent(city+', '+country);fetch('https://geocoding-api.open-meteo.com/v1/search?name='+query+'&count=1&language=en&format=json').then(r=>r.ok?r.json():Promise.reject()).then(g=>{const place=g.results?.[0];if(!place)return;zone=place.timezone||zone;document.getElementById('weather-place').textContent=place.name;return fetch('https://api.open-meteo.com/v1/forecast?latitude='+place.latitude+'&longitude='+place.longitude+'&current=temperature_2m&temperature_unit=celsius').then(r=>r.ok?r.json():Promise.reject())}).then(w=>{if(w?.current)document.getElementById('temperature').textContent=Math.round(w.current.temperature_2m)+'°C'}).catch(()=>{document.getElementById('temperature').textContent='—'});
+    const form = document.getElementById('location-form');
+    if (form) {
+        form.addEventListener('submit', () => {
+            const button = form.querySelector('button');
+            button.disabled = true;
+            button.querySelector('.button-label').textContent = {{ t.loading|tojson }};
+        });
+    }
+
+    const gpsBtn = document.getElementById('gps-btn');
+    if (gpsBtn) {
+        gpsBtn.addEventListener('click', () => {
+            if (!navigator.geolocation) return;
+            gpsBtn.disabled = true;
+            navigator.geolocation.getCurrentPosition(
+                (pos) => {
+                    const params = new URLSearchParams({
+                        lat: pos.coords.latitude.toFixed(4),
+                        lon: pos.coords.longitude.toFixed(4),
+                        lang: {{ lang|tojson }},
+                        method: String({{ method }}),
+                        school: String({{ school }})
+                    });
+                    window.location.href = '/?' + params.toString();
+                },
+                () => { gpsBtn.disabled = false; },
+                { timeout: 8000 }
+            );
+        });
+    }
+
+    const grid = document.getElementById('prayer-grid');
+    if (!grid) return;
+
+    const city = {{ city|tojson }}, country = {{ country|tojson }}, language = {{ lang|tojson }};
+    let zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    const bn = language === 'bn';
+    const labels = {
+        Fajr: bn ? 'ফজর' : 'Fajr',
+        Dhuhr: bn ? 'যোহর' : 'Dhuhr',
+        Asr: bn ? 'আসর' : 'Asr',
+        Maghrib: bn ? 'মাগরিব' : 'Maghrib',
+        Isha: bn ? 'ইশা' : 'Isha'
+    };
+
+    function clockMinutes(raw) {
+        const m = String(raw).match(/(\d{1,2}):(\d{2})\s*(AM|PM)?/i);
+        if (!m) return null;
+        let h = +m[1], min = +m[2];
+        if (m[3]) h = h % 12 + (m[3].toUpperCase() === 'PM' ? 12 : 0);
+        return h * 60 + min;
+    }
+
+    const schedule = {};
+    grid.querySelectorAll('.prayer-card').forEach(card => {
+        schedule[card.dataset.prayer] = clockMinutes(card.querySelector('[data-time]').textContent);
+    });
+
+    function refresh() {
+        const now = new Date();
+        let parts = { h: 0, m: 0, s: 0 };
+        try {
+            const p = new Intl.DateTimeFormat('en-GB', {
+                timeZone: zone, hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23'
+            }).formatToParts(now);
+            const val = k => p.find(x => x.type === k)?.value;
+            parts = { h: +val('hour'), m: +val('minute'), s: +val('second') };
+        } catch (e) {}
+
+        const mins = parts.h * 60 + parts.m;
+        document.getElementById('live-clock').textContent = new Intl.DateTimeFormat(bn ? 'bn-BD' : 'en-US', {
+            timeZone: zone, hour: 'numeric', minute: '2-digit', second: '2-digit', hour12: true
+        }).format(now);
+        document.getElementById('live-date').textContent = new Intl.DateTimeFormat(bn ? 'bn-BD' : 'en-US', {
+            timeZone: zone, weekday: 'long', day: 'numeric', month: 'long'
+        }).format(now) + ' · ' + city;
+
+        let active = null;
+        const intervals = [
+            ['Fajr', schedule.Fajr, schedule.Sunrise],
+            ['Dhuhr', schedule.Dhuhr, schedule.Asr],
+            ['Asr', schedule.Asr, schedule.Maghrib],
+            ['Maghrib', schedule.Maghrib, schedule.Isha],
+            ['Isha', schedule.Isha, (schedule.Fajr ?? 0) + 1440]
+        ];
+        for (const [name, start, end] of intervals) {
+            const current = name === 'Isha' && mins < schedule.Fajr ? mins + 1440 : mins;
+            if (start != null && end != null && current >= start && current < end) {
+                active = name;
+                break;
+            }
+        }
+
+        grid.querySelectorAll('.prayer-card').forEach(card => {
+            card.classList.toggle('current', card.dataset.prayer === active);
+        });
+        document.getElementById('current-prayer').textContent = active ? labels[active] : (bn ? 'এখন কোনো নামাজের ওয়াক্ত নয়' : 'Between prayer times');
+        document.getElementById('salat-start').textContent = active ? (bn ? 'ওয়াক্ত শুরু হয়েছে' : 'Salat time is in') : '';
+
+        const upcoming = ['Fajr', 'Dhuhr', 'Asr', 'Maghrib', 'Isha']
+            .map(name => ({ name, at: schedule[name] }))
+            .filter(x => x.at != null && x.at > mins)
+            .sort((a, b) => a.at - b.at);
+        if (!upcoming.length && schedule.Fajr != null) {
+            upcoming.push({ name: 'Fajr', at: schedule.Fajr + 1440 });
+        }
+        const next = upcoming[0];
+        document.getElementById('next-prayer').textContent = next ? labels[next.name] : '—';
+        if (next) {
+            const left = next.at - mins;
+            document.getElementById('countdown').textContent = (bn ? 'আরও ' : 'In ') + Math.floor(left / 60) + 'h ' + String(left % 60).padStart(2, '0') + 'm';
+        }
+    }
+
+    refresh();
+    setInterval(refresh, 1000);
+
+    const coordMatch = city.match(/^(-?\d+(?:\.\d+)?),\s*(-?\d+(?:\.\d+)?)$/);
+    const weatherPromise = coordMatch
+        ? fetch(`https://api.open-meteo.com/v1/forecast?latitude=${coordMatch[1]}&longitude=${coordMatch[2]}&current=temperature_2m&timezone=auto&temperature_unit=celsius`)
+            .then(r => r.ok ? r.json() : Promise.reject())
+            .then(w => { if (w?.timezone) zone = w.timezone; return w; })
+        : fetch('https://geocoding-api.open-meteo.com/v1/search?name=' + encodeURIComponent(city + ', ' + country) + '&count=1&language=en&format=json')
+            .then(r => r.ok ? r.json() : Promise.reject())
+            .then(g => {
+                const place = g.results?.[0];
+                if (!place) return null;
+                zone = place.timezone || zone;
+                document.getElementById('weather-place').textContent = place.name;
+                return fetch(`https://api.open-meteo.com/v1/forecast?latitude=${place.latitude}&longitude=${place.longitude}&current=temperature_2m&temperature_unit=celsius`)
+                    .then(r => r.ok ? r.json() : Promise.reject());
+            });
+
+    weatherPromise
+        .then(w => { if (w?.current) document.getElementById('temperature').textContent = Math.round(w.current.temperature_2m) + '°C'; })
+        .catch(() => { document.getElementById('temperature').textContent = '—'; });
 })();
 </script>
 </body>

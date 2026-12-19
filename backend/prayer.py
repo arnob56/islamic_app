@@ -42,14 +42,38 @@ def _get_aladhan(path, params=None):
     raise HTTPException(status_code=503, detail="Prayer service is temporarily unavailable") from last_error
 
 
-def _timings_for(city, country, method):
-    key = (city.casefold(), country.casefold(), method)
+def _timings_for(city, country, method, school=0):
+    key = ("city", city.casefold(), country.casefold(), method, school)
     now = monotonic()
     with _cache_lock:
         cached = _cache.get(key)
         if cached and now - cached[0] < CACHE_TTL_SECONDS:
             return deepcopy(cached[1])
-    payload = _get_aladhan("timingsByCity", params={"city": city, "country": country, "method": method})
+    payload = _get_aladhan(
+        "timingsByCity",
+        params={"city": city, "country": country, "method": method, "school": school},
+    )
+    data = payload.get("data")
+    if not isinstance(data, dict) or not isinstance(data.get("timings"), dict):
+        raise HTTPException(status_code=502, detail="Prayer service returned incomplete timing data")
+    with _cache_lock:
+        _cache[key] = (now, deepcopy(payload))
+        if len(_cache) > 500:
+            _cache.pop(min(_cache, key=lambda item: _cache[item][0]), None)
+    return deepcopy(payload)
+
+
+def _timings_for_coordinates(latitude, longitude, method, school=0):
+    key = ("coords", round(latitude, 2), round(longitude, 2), method, school)
+    now = monotonic()
+    with _cache_lock:
+        cached = _cache.get(key)
+        if cached and now - cached[0] < CACHE_TTL_SECONDS:
+            return deepcopy(cached[1])
+    payload = _get_aladhan(
+        "timings",
+        params={"latitude": latitude, "longitude": longitude, "method": method, "school": school},
+    )
     data = payload.get("data")
     if not isinstance(data, dict) or not isinstance(data.get("timings"), dict):
         raise HTTPException(status_code=502, detail="Prayer service returned incomplete timing data")
@@ -98,6 +122,7 @@ def _prayer_status(timings, timezone_name):
         return datetime.combine(day, clock, tzinfo=zone) if clock else None
 
     intervals = (
+        ("Isha", at(today - timedelta(days=1), "Isha"), at(today, "Fajr")),
         ("Fajr", at(today, "Fajr"), at(today, "Sunrise")),
         ("Dhuhr", at(today, "Dhuhr"), at(today, "Asr")),
         ("Asr", at(today, "Asr"), at(today, "Maghrib")),
@@ -162,11 +187,12 @@ def _enrich_prayer_payload(payload, location):
 @router.get("/prayer-times")
 def get_prayer_times(city: str = Query(..., min_length=1, max_length=100),
                      country: str = Query(..., min_length=1, max_length=100),
-                     method: int = Query(2, ge=0, le=23)):
+                     method: int = Query(2, ge=0, le=23),
+                     school: int = Query(0, ge=0, le=1)):
     city, country = city.strip(), country.strip()
     if not city or not country:
         raise HTTPException(status_code=422, detail="City and country must not be blank")
-    payload = _timings_for(city, country, method)
+    payload = _timings_for(city, country, method, school)
     if not isinstance(payload["data"].get("timings"), dict):
         raise HTTPException(status_code=502, detail="Prayer service returned incomplete timing data")
     return _enrich_prayer_payload(payload, {"city": city, "country": country})
@@ -175,8 +201,9 @@ def get_prayer_times(city: str = Query(..., min_length=1, max_length=100),
 @router.get("/prayer-times/coordinates")
 def get_prayer_times_by_coordinates(latitude: float = Query(..., ge=-90, le=90),
                                     longitude: float = Query(..., ge=-180, le=180),
-                                    method: int = Query(2, ge=0, le=23)):
-    payload = _get_aladhan("timings", params={"latitude": latitude, "longitude": longitude, "method": method})
+                                    method: int = Query(2, ge=0, le=23),
+                                    school: int = Query(0, ge=0, le=1)):
+    payload = _timings_for_coordinates(latitude, longitude, method, school)
     data = payload.get("data")
     if not isinstance(data, dict) or not isinstance(data.get("timings"), dict):
         raise HTTPException(status_code=502, detail="Prayer service returned incomplete timing data")
