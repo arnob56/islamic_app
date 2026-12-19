@@ -107,7 +107,10 @@ def _get_aladhan(path, params=None):
 def _timings_for(city, country, method, school=0):
     coords = _geocode_city(city, country)
     if coords is not None:
-        return _timings_for_coordinates(coords[0], coords[1], method, school)
+        try:
+            return _timings_for_coordinates(coords[0], coords[1], method, school)
+        except HTTPException:
+            pass
     key = ("city", city.casefold(), country.casefold(), method, school)
     now = monotonic()
     with _cache_lock:
@@ -121,6 +124,10 @@ def _timings_for(city, country, method, school=0):
     data = payload.get("data")
     if not isinstance(data, dict) or not isinstance(data.get("timings"), dict):
         raise HTTPException(status_code=502, detail="Prayer service returned incomplete timing data")
+    if coords is not None:
+        meta = data.setdefault("meta", {})
+        meta["latitude"] = coords[0]
+        meta["longitude"] = coords[1]
     with _cache_lock:
         _cache[key] = (now, deepcopy(payload))
         if len(_cache) > 500:
