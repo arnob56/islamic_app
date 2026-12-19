@@ -7,12 +7,12 @@
     <title>{% if city %}{{ city }} · {% endif %}{{ t.default_title }} | Islamic Companion</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Hind+Siliguri:wght@400;500;600;700&family=Tiro+Bangla:ital@0;1&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Hind+Siliguri:wght@400;500;600;700&family=Noto+Sans+Bengali:wght@400;500;600;700&display=swap" rel="stylesheet">
     <style>
         :root {
             color-scheme: light;
-            --font-bn: 'SutonnyMJ', 'SutonnyOMJ', 'Tiro Bangla', 'Hind Siliguri', 'Noto Sans Bengali', sans-serif;
-            --font-en: 'DM Sans', 'SutonnyMJ', 'Hind Siliguri', sans-serif;
+            --font-bn: 'DM Sans', 'SutonnyOMJ', 'Hind Siliguri', 'Noto Sans Bengali', sans-serif;
+            --font-en: 'DM Sans', 'Hind Siliguri', 'Noto Sans Bengali', sans-serif;
             --ink: #1a2e25;
             --muted: #64756c;
             --green: #1e6b4e;
@@ -469,7 +469,7 @@
             <input type="hidden" name="school" value="{{ school }}">
             <label class="visually-hidden" for="lang">{{ t.language }}</label>
             <select class="lang" id="lang" name="lang" onchange="this.form.submit()">
-                <option value="bn" {{ 'selected' if lang == 'bn' }}>বাংলা (SutonnyMJ)</option>
+                <option value="bn" {{ 'selected' if lang == 'bn' }}>বাংলা</option>
                 <option value="en" {{ 'selected' if lang == 'en' }}>English</option>
             </select>
         </form>
@@ -497,11 +497,89 @@
             <input type="hidden" name="lang" value="{{ lang }}">
             <div class="field">
                 <label for="city">{{ t.city }}</label>
-                <input id="city" name="city" placeholder="e.g. Dhaka" autocomplete="address-level2" maxlength="100" value="{{ city }}" required>
+                <select id="city" name="city" required>
+                    {% set cities_list = [
+                        ('Dhaka', 'Bangladesh', 'ঢাকা (Dhaka)'),
+                        ('Chattogram', 'Bangladesh', 'চট্টগ্রাম (Chattogram)'),
+                        ('Sylhet', 'Bangladesh', 'সিলেট (Sylhet)'),
+                        ('Rajshahi', 'Bangladesh', 'রাজশাহী (Rajshahi)'),
+                        ('Khulna', 'Bangladesh', 'খুলনা (Khulna)'),
+                        ('Barishal', 'Bangladesh', 'বরিশাল (Barishal)'),
+                        ('Rangpur', 'Bangladesh', 'রংপুর (Rangpur)'),
+                        ('Mymensingh', 'Bangladesh', 'ময়মনসিংহ (Mymensingh)'),
+                        ('Cumilla', 'Bangladesh', 'কুমিল্লা (Cumilla)'),
+                        ('Gazipur', 'Bangladesh', 'গাজীপুর (Gazipur)'),
+                        ('Narayanganj', 'Bangladesh', 'নারায়ণগঞ্জ (Narayanganj)'),
+                        ('Cox\'s Bazar', 'Bangladesh', 'কক্সবাজার (Cox\'s Bazar)'),
+                        ('Bogura', 'Bangladesh', 'বগুড়া (Bogura)'),
+                        ('Jashore', 'Bangladesh', 'যশোর (Jashore)'),
+                        ('Dinajpur', 'Bangladesh', 'দিনাজপুর (Dinajpur)'),
+                        ('Tangail', 'Bangladesh', 'টাঙ্গাইল (Tangail)'),
+                        ('Faridpur', 'Bangladesh', 'ফরিদপুর (Faridpur)'),
+                        ('Noakhali', 'Bangladesh', 'নোয়াখালী (Noakhali)'),
+                        ('Feni', 'Bangladesh', 'ফেনী (Feni)'),
+                        ('Kushtia', 'Bangladesh', 'কুষ্টিয়া (Kushtia)'),
+                        ('Pabna', 'Bangladesh', 'পাবনা (Pabna)'),
+                        ('Brahmanbaria', 'Bangladesh', 'ব্রাহ্মণবাড়িয়া (Brahmanbaria)'),
+                        ('Makkah', 'Saudi Arabia', 'মক্কা (Makkah)'),
+                        ('Madinah', 'Saudi Arabia', 'মদিনা (Madinah)'),
+                        ('Riyadh', 'Saudi Arabia', 'রিয়াদ (Riyadh)'),
+                        ('Jeddah', 'Saudi Arabia', 'জেদ্দা (Jeddah)'),
+                        ('Dubai', 'United Arab Emirates', 'দুবাই (Dubai)'),
+                        ('Abu Dhabi', 'United Arab Emirates', 'আবু ধাবি (Abu Dhabi)'),
+                        ('Doha', 'Qatar', 'দোহা (Doha)'),
+                        ('Kuwait City', 'Kuwait', 'কুয়েত সিটি (Kuwait City)'),
+                        ('Kuala Lumpur', 'Malaysia', 'কুয়ালালামপুর (Kuala Lumpur)'),
+                        ('Jakarta', 'Indonesia', 'জাকার্তা (Jakarta)'),
+                        ('Istanbul', 'Turkey', 'ইস্তানবুল (Istanbul)'),
+                        ('Cairo', 'Egypt', 'কায়রো (Cairo)'),
+                        ('Kolkata', 'India', 'কলকাতা (Kolkata)'),
+                        ('New Delhi', 'India', 'নয়াদিল্লি (New Delhi)'),
+                        ('Karachi', 'Pakistan', 'করাচি (Karachi)'),
+                        ('Lahore', 'Pakistan', 'লাহোর (Lahore)'),
+                        ('London', 'United Kingdom', 'লন্ডন (London)'),
+                        ('Manchester', 'United Kingdom', 'ম্যানচেস্টার (Manchester)'),
+                        ('New York', 'United States', 'নিউ ইয়র্ক (New York)'),
+                        ('Toronto', 'Canada', 'টরন্টো (Toronto)'),
+                        ('Sydney', 'Australia', 'সিডনি (Sydney)')
+                    ] %}
+                    {% set city_values = cities_list|map(attribute=0)|list %}
+                    {% if city and city not in city_values and ',' not in city %}
+                    <option value="{{ city }}" data-country="{{ country }}" selected>{{ city }}</option>
+                    {% endif %}
+                    {% for c_val, c_country, c_bn in cities_list %}
+                    <option value="{{ c_val }}" data-country="{{ c_country }}" {{ 'selected' if city|lower == c_val|lower }}>{{ c_bn if lang == 'bn' else c_val }}</option>
+                    {% endfor %}
+                </select>
             </div>
             <div class="field">
                 <label for="country">{{ t.country }}</label>
-                <input id="country" name="country" placeholder="e.g. Bangladesh" autocomplete="country-name" maxlength="100" value="{{ country }}" required>
+                <select id="country" name="country" required>
+                    {% set countries_list = [
+                        ('Bangladesh', 'বাংলাদেশ (Bangladesh)'),
+                        ('Saudi Arabia', 'সৌদি আরব (Saudi Arabia)'),
+                        ('United Arab Emirates', 'সংযুক্ত আরব আমিরাত (UAE)'),
+                        ('Qatar', 'কাতার (Qatar)'),
+                        ('Kuwait', 'কুয়েত (Kuwait)'),
+                        ('Malaysia', 'মালয়েশিয়া (Malaysia)'),
+                        ('Indonesia', 'ইন্দোনেশিয়া (Indonesia)'),
+                        ('Turkey', 'তুরস্ক (Turkey)'),
+                        ('Egypt', 'মিশর (Egypt)'),
+                        ('India', 'ভারত (India)'),
+                        ('Pakistan', 'পাকিস্তান (Pakistan)'),
+                        ('United Kingdom', 'যুক্তরাজ্য (UK)'),
+                        ('United States', 'যুক্তরাষ্ট্র (USA)'),
+                        ('Canada', 'কানাডা (Canada)'),
+                        ('Australia', 'অস্ট্রেলিয়া (Australia)')
+                    ] %}
+                    {% set country_values = countries_list|map(attribute=0)|list %}
+                    {% if country and country not in country_values and ',' not in city %}
+                    <option value="{{ country }}" selected>{{ country }}</option>
+                    {% endif %}
+                    {% for co_val, co_bn in countries_list %}
+                    <option value="{{ co_val }}" {{ 'selected' if country|lower == co_val|lower }}>{{ co_bn if lang == 'bn' else co_val }}</option>
+                    {% endfor %}
+                </select>
             </div>
             <div class="field">
                 <label for="method">{{ t.method }}</label>
@@ -668,6 +746,28 @@
 
 <script>
 (() => {
+    const citySelect = document.getElementById('city');
+    const countrySelect = document.getElementById('country');
+    if (citySelect && countrySelect) {
+        citySelect.addEventListener('change', () => {
+            const selectedOption = citySelect.options[citySelect.selectedIndex];
+            const mappedCountry = selectedOption?.dataset?.country;
+            if (mappedCountry) {
+                countrySelect.value = mappedCountry;
+            }
+        });
+        countrySelect.addEventListener('change', () => {
+            const chosenCountry = countrySelect.value;
+            const currentOption = citySelect.options[citySelect.selectedIndex];
+            if (currentOption?.dataset?.country !== chosenCountry) {
+                const firstMatch = Array.from(citySelect.options).find(opt => opt.dataset.country === chosenCountry);
+                if (firstMatch) {
+                    citySelect.value = firstMatch.value;
+                }
+            }
+        });
+    }
+
     const form = document.getElementById('location-form');
     if (form) {
         form.addEventListener('submit', () => {
