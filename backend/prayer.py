@@ -31,9 +31,25 @@ def _calculate_qibla(latitude, longitude):
     return round((math.degrees(math.atan2(y, x)) + 360) % 360, 2)
 
 
+_KNOWN_COORDS = {
+    ("dhaka", "bangladesh"): (23.8103, 90.4125),
+    ("chattogram", "bangladesh"): (22.3569, 91.7832),
+    ("sylhet", "bangladesh"): (24.8949, 91.8687),
+    ("rajshahi", "bangladesh"): (24.3745, 88.6042),
+    ("khulna", "bangladesh"): (22.8456, 89.5403),
+    ("makkah", "saudi arabia"): (21.4225, 39.8262),
+    ("madinah", "saudi arabia"): (24.4672, 39.6111),
+    ("london", "united kingdom"): (51.5074, -0.1278),
+    ("sydney", "australia"): (-33.8688, 151.2093),
+}
+
+
 def _geocode_city(city, country):
     """Resolve real (lat, lon) via Open-Meteo geocoding so Qibla and timings never use Aladhan's dummy 8.8888,7.7777."""
     key = ("geo", city.casefold(), country.casefold())
+    known = _KNOWN_COORDS.get((city.casefold(), country.casefold()))
+    if known is not None:
+        return known
     now = monotonic()
     with _cache_lock:
         cached = _cache.get(key)
@@ -81,7 +97,7 @@ def _get_aladhan(path, params=None):
             return payload
         except (requests.RequestException, ValueError) as exc:
             last_error = exc
-            if isinstance(exc, requests.HTTPError) and exc.response is not None and exc.response.status_code < 500:
+            if isinstance(exc, requests.HTTPError) and exc.response is not None and exc.response.status_code < 500 and exc.response.status_code != 429:
                 break
             if attempt < 2:
                 sleep(0.2 * (attempt + 1))
